@@ -1,0 +1,26 @@
+# Entorno de Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Datasets crudos (pesados; se documentan en notebooks/01, no se versionan)
+BRACOL_for_YOLO_Detection/**/*.jpg
+BRACOL_for_YOLO_Detection/**/labels.cache
+CoffeeLeaf-CO-v2/images/
+Coffee_leaf_diseases/coffee-leaf-diseases/
+Coffee_leaf_dataset_by_phytosanitary_class/*/
+desktop.ini
+
+# Artefactos de entrenamiento
+runs/
+artifacts/checkpoints/
+.cache/
+artifacts/cache/
+# De la exportación solo se versionan las fichas; el .tflite está en royascan/assets/model/
+artifacts/export/*
+!artifacts/export/*.json
+# Datasets de terceros completos (incluidas sus etiquetas): se descargan de sus fuentes, ver README
+BRACOL_for_YOLO_Detection/
+CoffeeLeaf-CO-v2/
+Coffee_leaf_diseases/
+Coffee_leaf_dataset_by_phytosanitary_class/

@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>RoyaScan · Documento técnico del desarrollo</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: #1f1a17; font-size: 10.5pt; line-height: 1.5; }
+  h1 { color: #2e6b3f; font-size: 26pt; margin: 0; }
+  h2 { color: #2e6b3f; border-bottom: 2px solid #ddebd7; padding-bottom: 4px; margin-top: 28px; page-break-after: avoid; }
+  h3 { color: #6b3e26; margin-top: 18px; page-break-after: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 9.5pt; page-break-inside: avoid; }
+  th { background: #ddebd7; text-align: left; }
+  th, td { border: 1px solid #c9c2b5; padding: 5px 7px; vertical-align: top; }
+  .portada { height: 250mm; display: flex; flex-direction: column; justify-content: center; text-align: center; page-break-after: always; }
+  .portada .sub { font-size: 14pt; color: #6b3e26; margin-top: 10px; }
+  .caja { background: #fff8ec; border-left: 5px solid #2e6b3f; padding: 10px 14px; margin: 12px 0; page-break-inside: avoid; }
+  .aviso { background: #fff3e0; border-left: 5px solid #ef6c00; padding: 10px 14px; margin: 12px 0; page-break-inside: avoid; }
+  figure { margin: 14px 0; text-align: center; page-break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 120mm; border: 1px solid #e0d8c8; }
+  figcaption { font-size: 9pt; color: #555; margin-top: 4px; }
+  .capturas { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; page-break-inside: avoid; }
+  .capturas figure { width: 31%; margin: 4px 0; }
+  .capturas img { max-height: 105mm; }
+  .ok { color: #2e7d32; font-weight: 700; } .no { color: #c62828; font-weight: 700; }
+  .toc a { color: #1f1a17; text-decoration: none; }
+  code { background: #f2eee6; padding: 1px 4px; border-radius: 3px; font-size: 9pt; }
+  .salto { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="portada">
+  <div style="font-size:60pt">☕</div>
+  <h1>RoyaScan</h1>
+  <div class="sub">Documento técnico del desarrollo<br>De los datos a la aplicación móvil funcionando</div>
+  <p style="margin-top:30px">Detección temprana y evaluación de severidad de la roya del café (<i>Hemileia vastatrix</i>)<br>
+  mediante procesamiento de imágenes e inteligencia artificial, sin internet</p>
+  <p style="margin-top:40px">Los Cafetientíficos · Gerencia de Proyectos en Computación · UPC<br>Noviembre de 2026</p>
+</div>
+
+<h2>Contenido</h2>
+<ol class="toc">
+  <li>Resumen</li>
+  <li>Qué debía hacer la app</li>
+  <li>Usuarios y casos de uso</li>
+  <li>Arquitectura del sistema</li>
+  <li>Los datos</li>
+  <li>Cómo "ve" la inteligencia artificial</li>
+  <li>Entrenamiento y comparación de modelos</li>
+  <li>Resultados</li>
+  <li>Calidad de la foto: estudio de robustez</li>
+  <li>Del modelo al celular</li>
+  <li>La aplicación RoyaScan</li>
+  <li>Servidor y panel web</li>
+  <li>Decisiones tecnológicas: matrices de comparación</li>
+  <li>Pruebas y aseguramiento de calidad</li>
+  <li>Seguridad y privacidad</li>
+  <li>Despliegue, mantenimiento y costos</li>
+  <li>Problemas encontrados y cómo se resolvieron</li>
+  <li>Riesgos, limitaciones y trabajo futuro</li>
+  <li>Glosario</li>
+  <li>Referencias</li>
+</ol>
+
+<h2>1. Resumen</h2>
+<p><b>RoyaScan</b> es una aplicación Android para agricultores de café. Con una foto de una hoja, y <b>sin necesitar internet</b>, la app:</p>
+<ul>
+  <li>dice si la hoja tiene roya y con qué probabilidad;</li>
+  <li>mide <b>qué porcentaje de la hoja</b> está afectado;</li>
+  <li>asigna un <b>nivel de severidad de 0 a 4</b> con colores de semáforo;</li>
+  <li>muestra <b>dónde</b> está la roya, con un mapa de calor y cuadros;</li>
+  <li>avisa si ve otras enfermedades (minador, phoma, ojo de gallo).</li>
+</ul>
+<p>Los diagnósticos se guardan en el celular y se suben solos al servidor cuando hay señal. Ahí el equipo técnico los ve en un mapa.</p>
+<div class="caja">
+<b>Resultados principales</b>, medidos con fotos que el modelo nunca vio:
+<ul>
+<li>Detección de roya: <b>F1 = 93,8 %</b> en la prueba interna y <b>94,1 %</b> con fotos de Saposoa (Perú), de otro país y otra cámara. La meta del informe era ≥ 70 %.</li>
+<li>Porcentaje de hoja con roya: error medio de <b>0,36 puntos</b>; nivel exacto en el <b>92 %</b> de las hojas.</li>
+<li>Confusión con ojo de gallo: solo el <b>9,4 %</b> de esas hojas se marcó como roya. Con un clasificador clásico era el 19 %.</li>
+<li>En el celular: modelo de 46 MB, <b>0,7–1,4 s por foto</b> en CPU. La meta era &lt; 2 s.</li>
+</ul></div>
+
+<h2>2. Qué debía hacer la app</h2>
+<p>Los requisitos salen del informe <i>Trabajo Final</i> (matriz de trazabilidad) y de las decisiones que el equipo tomó durante el desarrollo.</p>
+<table>
+<tr><th>Requisito</th><th>Estado</th><th>Cómo se cumple</th></tr>
+<tr><td>RF-01 Tomar foto</td><td class="ok">Cumplido</td><td>Cámara con marco guía en forma de hoja, o foto desde la galería</td></tr>
+<tr><td>RF-02 Preparar imagen y control de calidad</td><td class="ok">Cumplido</td><td>Redimensionado y normalización; aviso si la foto sale borrosa, oscura, quemada o de lejos (límites del estudio de robustez)</td></tr>
+<tr><td>RF-03 Roya vs. sana vs. otras plagas</td><td class="ok">Cumplido</td><td>F1 0,94; además da la probabilidad de otras 3 enfermedades</td></tr>
+<tr><td>RF-04 "No concluyente"</td><td class="ok">Cumplido</td><td>Banda de duda calibrada; en el 2.º intento recomienda llamar a un especialista</td></tr>
+<tr><td>RF-05 Nivel de severidad y salvabilidad</td><td class="ok">Cumplido</td><td>% de la hoja, nivel 0–4, confianza del nivel y estado de la hoja (semáforo)</td></tr>
+<tr><td>RF-06 Explicación sencilla</td><td class="ok">Cumplido</td><td>Pocas palabras, íconos, colores, voz ("Escuchar") y Cafetoncio</td></tr>
+<tr><td>RF-07 Recomendaciones</td><td>Preliminar</td><td>Textos por nivel; <b>pendiente la validación del agrónomo</b></td></tr>
+<tr><td>RF-08 Historial</td><td class="ok">Cumplido</td><td>"Mis hojas" en el celular, por fecha, y panel web del administrador</td></tr>
+<tr><td>RF-09 Guía de capacitación</td><td class="ok">Cumplido</td><td>Tutorial de Cafetoncio, guía de foto y número de soporte</td></tr>
+<tr><td>RNF-01/02 Sin internet, modelo local</td><td class="ok">Cumplido</td><td>LiteRT dentro del celular; internet solo para subir datos y para el chat</td></tr>
+<tr><td>RNF-03 &lt; 2 s</td><td class="ok">Cumplido (emulador)</td><td>0,7–1,4 s; pendiente medir en celular real de gama baja</td></tr>
+<tr><td>RNF-04 F1 ≥ 70 %</td><td class="ok">Cumplido</td><td>94 % en la prueba externa</td></tr>
+</table>
+
+<h3>2.1 Requisitos no funcionales (atributos de calidad)</h3>
+<table>
+<tr><th>Atributo</th><th>Qué significa aquí</th><th>Cómo se logra</th></tr>
+<tr><td>Disponibilidad sin conexión</td><td>Diagnosticar en la chacra sin señal</td><td>Modelo, base de datos, voz y GPS dentro del celular</td></tr>
+<tr><td>Rendimiento</td><td>Resultado en menos de 2 s</td><td>Modelo para celulares (MobileNetV4), análisis en un hilo aparte</td></tr>
+<tr><td>Usabilidad</td><td>Que lo use alguien con poca experiencia digital</td><td>Una acción por pantalla, íconos, semáforo, voz y mascota guía</td></tr>
+<tr><td>Confiabilidad</td><td>No dar resultados dudosos como si fueran seguros</td><td>Control de calidad de la foto y banda "no concluyente"</td></tr>
+<tr><td>Seguridad y privacidad</td><td>Que nadie lea los datos de los agricultores</td><td>Reglas por fila (RLS); el celular solo puede subir; claves secretas fuera de la app</td></tr>
+<tr><td>Mantenibilidad</td><td>Poder cambiar el modelo o la escala sin rehacer la app</td><td>Capas separadas; el modelo y sus umbrales viajan en archivos de configuración</td></tr>
+<tr><td>Portabilidad</td><td>Funcionar en celulares baratos y en otros países</td><td>Android 8 o superior, CPU sin GPU, español e inglés, mapa mundial</td></tr>
+</table>
+
+<h2>3. Usuarios y casos de uso</h2>
+<table>
+<tr><th>Actor</th><th>Quién es</th><th>Qué hace con el sistema</th></tr>
+<tr><td><b>Agricultor</b></td><td>Productor de café, usa la app en el campo</td><td>Fotografía hojas, ve el diagnóstico, escucha el resultado, revisa su historial, conversa con Cafetoncio, llama a soporte</td></tr>
+<tr><td><b>Administrador / técnico</b></td><td>Equipo técnico o cooperativa</td><td>Entra al panel web, ve el mapa de focos, filtra, revisa fichas y exporta datos</td></tr>
+<tr><td><b>Especialista</b></td><td>Agrónomo de apoyo</td><td>Recibe la llamada cuando el resultado no es concluyente</td></tr>
+<tr><td><i>Sistemas externos</i></td><td>Gemini (IA de Google), OpenStreetMap</td><td>Responder el chat; dar mapas y nombres de lugares</td></tr>
+</table>
+<svg viewBox="0 0 760 300" width="100%" style="margin:6px 0">
+  <style>.u{fill:#fff8ec;stroke:#6b3e26;stroke-width:1.3}.s{fill:none;stroke:#2e6b3f;stroke-width:2;stroke-dasharray:6 3}.t{font:11.5px Segoe UI, Arial;fill:#1f1a17}.l{stroke:#888;stroke-width:1}</style>
+  <rect class="s" x="170" y="8" width="420" height="284" rx="14"/><text class="t" x="320" y="26" font-weight="bold">Sistema RoyaScan</text>
+  <g class="t"><circle cx="60" cy="80" r="12" fill="#ddebd7" stroke="#2e6b3f"/><text x="25" y="110">Agricultor</text>
+  <circle cx="700" cy="80" r="12" fill="#ddebd7" stroke="#2e6b3f"/><text x="655" y="110">Administrador</text>
+  <circle cx="700" cy="230" r="12" fill="#ddebd7" stroke="#2e6b3f"/><text x="665" y="260">Especialista</text></g>
+  <g class="l"><line x1="72" y1="80" x2="185" y2="55"/><line x1="72" y1="80" x2="185" y2="100"/><line x1="72" y1="82" x2="185" y2="145"/><line x1="72" y1="84" x2="185" y2="190"/><line x1="72" y1="86" x2="185" y2="235"/><line x1="66" y1="92" x2="380" y2="240"/>
+  <line x1="688" y1="80" x2="580" y2="70"/><line x1="688" y1="82" x2="580" y2="125"/><line x1="688" y1="84" x2="580" y2="180"/><line x1="688" y1="230" x2="580" y2="240"/></g>
+  <ellipse class="u" cx="290" cy="55" rx="105" ry="17"/><text class="t" x="215" y="59">Fotografiar y diagnosticar</text>
+  <ellipse class="u" cx="290" cy="100" rx="105" ry="17"/><text class="t" x="225" y="104">Ver y escuchar resultado</text>
+  <ellipse class="u" cx="290" cy="145" rx="105" ry="17"/><text class="t" x="240" y="149">Revisar historial</text>
+  <ellipse class="u" cx="290" cy="190" rx="105" ry="17"/><text class="t" x="225" y="194">Conversar con Cafetoncio</text>
+  <ellipse class="u" cx="290" cy="235" rx="105" ry="17"/><text class="t" x="230" y="239">Sincronizar (automático)</text>
+  <ellipse class="u" cx="480" cy="70" rx="100" ry="17"/><text class="t" x="420" y="74">Ver mapa y filtrar</text>
+  <ellipse class="u" cx="480" cy="125" rx="100" ry="17"/><text class="t" x="415" y="129">Revisar ficha de hoja</text>
+  <ellipse class="u" cx="480" cy="180" rx="100" ry="17"/><text class="t" x="430" y="184">Exportar a Excel</text>
+  <ellipse class="u" cx="480" cy="240" rx="100" ry="17"/><text class="t" x="410" y="244">Llamar por no concluyente</text>
+  
+</svg>
+
+<h2>4. Arquitectura del sistema</h2>
+<h3>4.1 Vista general por capas</h3>
+<p>El sistema se organiza en <b>capas</b>: cada una tiene una sola responsabilidad y solo se comunica con la de al lado. Así se puede cambiar una parte (por ejemplo, un modelo nuevo o otro servidor) sin rehacer las demás.</p>
+<svg viewBox="0 0 760 330" width="100%" style="margin:6px 0">
+  <style>.c1{fill:#ddebd7;stroke:#2e6b3f}.c2{fill:#fff8ec;stroke:#6b3e26}.c3{fill:#e8eef7;stroke:#3b5b8c}.c4{fill:#f3e5f5;stroke:#7b1fa2}.t{font:11.5px Segoe UI, Arial;fill:#1f1a17}.h{font:bold 12px Segoe UI, Arial;fill:#1f1a17}</style>
+  <rect class="c1" x="5" y="5" width="750" height="58" rx="8"/><text class="h" x="15" y="25">1. Presentación (lo que ve la persona)</text>
+  <text class="t" x="15" y="45">App: pantallas de inicio, cámara, resultado, historial, ayuda, chat · Cafetoncio · voz  ‖  Panel web: login, mapa, filtros, gráficos, ficha</text>
+  <rect class="c2" x="5" y="70" width="750" height="58" rx="8"/><text class="h" x="15" y="90">2. Lógica de aplicación (servicios)</text>
+  <text class="t" x="15" y="110">Servicio de diagnóstico (calidad de foto, intentos, guardar) · Servicio de sincronización · Ubicación · Conectividad · Chat</text>
+  <rect class="c2" x="5" y="135" width="750" height="58" rx="8"/><text class="h" x="15" y="155">3. Núcleo / dominio (las reglas del problema)</text>
+  <text class="t" x="15" y="175">Detector de IA · preparación de imagen · cálculo de %, nivel, confianza, cuadros y mapa de calor · escala de severidad · textos es/en</text>
+  <rect class="c3" x="5" y="200" width="750" height="58" rx="8"/><text class="h" x="15" y="220">4. Datos</text>
+  <text class="t" x="15" y="240">En el celular: SQLite + carpeta de fotos + preferencias  ‖  En la nube: PostgreSQL/PostGIS (tablas) + Storage (fotos)</text>
+  <rect class="c4" x="5" y="265" width="750" height="58" rx="8"/><text class="h" x="15" y="285">5. Infraestructura y servicios externos</text>
+  <text class="t" x="15" y="305">LiteRT · cámara · GPS · voz del sistema · Supabase (API, Auth, Edge Function) · Gemini · OpenStreetMap · Vercel</text>
+</svg>
+<h3>4.2 Capas dentro de la app (carpetas del código)</h3>
+<table>
+<tr><th>Capa</th><th>Carpeta</th><th>Contenido</th><th>Depende de</th></tr>
+<tr><td>Presentación</td><td><code>lib/ui/</code></td><td>Pantallas, tema visual, Cafetoncio (dibujado por código), chat</td><td>Servicios</td></tr>
+<tr><td>Servicios</td><td><code>lib/services/</code></td><td><code>ScanService</code> (diagnóstico), <code>SyncService</code> (subida), ubicación, voz, red</td><td>Núcleo y datos</td></tr>
+<tr><td>Núcleo</td><td><code>lib/core/</code></td><td><code>Detector</code> (LiteRT en hilo propio), <code>analysis</code>, <code>severity</code>, <code>image_prep</code>, configuración del modelo, idiomas</td><td>Solo el modelo y su configuración</td></tr>
+<tr><td>Datos</td><td><code>lib/data/</code></td><td>Base SQLite <code>evaluaciones</code>, preferencias (nombre, idioma, id anónimo)</td><td>Sistema de archivos</td></tr>
+<tr><td>Recursos</td><td><code>assets/</code></td><td>Modelo <code>.tflite</code>, ficha del modelo, umbrales de calidad, fotos de la guía</td><td>—</td></tr>
+</table>
+<p>Unas 2 900 líneas de código Dart. Cambiar los umbrales o el modelo solo requiere reemplazar los archivos de <code>assets/model/</code>.</p>
+
+<h3>4.3 Despliegue: dónde corre cada parte</h3>
+<svg viewBox="0 0 760 230" width="100%" style="margin:6px 0">
+  <style>.n{fill:#fff;stroke:#2e6b3f;stroke-width:1.6}.i{fill:#ddebd7;stroke:none}.t{font:11px Segoe UI, Arial;fill:#1f1a17}.h{font:bold 12px Segoe UI, Arial}.ad{stroke:#555;stroke-width:1.4;marker-end:url(#m2);marker-start:url(#m3)}</style>
+  <defs><marker id="m2" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#555"/></marker><marker id="m3" markerWidth="8" markerHeight="8" refX="0" refY="3" orient="auto"><path d="M7,0 L0,3 L7,6 z" fill="#555"/></marker></defs>
+  <rect class="n" x="5" y="20" width="210" height="190" rx="10"/><text class="h" x="15" y="40">Celular Android del agricultor</text>
+  <rect class="i" x="15" y="50" width="190" height="150" rx="6"/><text class="t" x="22" y="70">App RoyaScan (APK, Flutter)</text><text class="t" x="22" y="90">• modelo .tflite (46 MB)</text><text class="t" x="22" y="110">• SQLite + fotos locales</text><text class="t" x="22" y="130">• GPS, cámara, voz</text><text class="t" x="22" y="150">Funciona sin internet;</text><text class="t" x="22" y="170">sube al haber señal</text>
+  <rect class="n" x="275" y="20" width="230" height="190" rx="10"/><text class="h" x="285" y="40">Supabase (nube, plan gratuito)</text>
+  <rect class="i" x="285" y="50" width="210" height="150" rx="6"/><text class="t" x="292" y="70">• API REST (PostgREST)</text><text class="t" x="292" y="90">• PostgreSQL + PostGIS</text><text class="t" x="292" y="110">• Storage: bucket "hojas"</text><text class="t" x="292" y="130">• Auth (solo administrador)</text><text class="t" x="292" y="150">• Edge Function "cafetoncio"</text><text class="t" x="292" y="170">  → Gemini (IA de Google)</text>
+  <rect class="n" x="565" y="20" width="190" height="190" rx="10"/><text class="h" x="575" y="40">PC del administrador</text>
+  <rect class="i" x="575" y="50" width="170" height="150" rx="6"/><text class="t" x="582" y="70">Navegador web</text><text class="t" x="582" y="90">Panel Next.js</text><text class="t" x="582" y="110">(Vercel o local)</text><text class="t" x="582" y="130">Mapas y nombres de</text><text class="t" x="582" y="150">lugares: OpenStreetMap</text>
+  <line class="ad" x1="217" y1="115" x2="273" y2="115"/><text class="t" x="222" y="105">HTTPS</text>
+  <line class="ad" x1="507" y1="115" x2="563" y2="115"/><text class="t" x="512" y="105">HTTPS</text>
+</svg>
+
+<h2>5. Los datos</h2>
+<h3>5.1 Los cuatro conjuntos de fotos</h3>
+<table>
+<tr><th>Dataset</th><th>Fotos</th><th>Qué trae</th><th>Uso</th></tr>
+<tr><td>Coffee_leaf_diseases (Brasil)</td><td>1 664</td><td><b>Máscaras píxel a píxel</b> de hoja, roya, minador y phoma, dibujadas por expertos</td><td>Entrenar y medir el <b>%</b> de roya</td></tr>
+<tr><td>BRACOL Reviewed (Brasil)</td><td>1 744</td><td>Recuadros de roya, minador, phoma y cercospora</td><td>Entrenar, sin sus duplicados</td></tr>
+<tr><td>BRACOL Original</td><td>1 141</td><td>Versión anterior del mismo dataset</td><td><b>Descartado</b>: duplicaba fotos</td></tr>
+<tr><td>CoffeeLeaf-CO-v2 (Colombia)</td><td>2 315</td><td>Recuadros de roya, coco y minador; incluye fotos de campo</td><td>Entrenar (su parte <i>train</i>) y probar (su parte <i>test</i>)</td></tr>
+<tr><td>Saposoa (San Martín, Perú)</td><td>1 498</td><td>Hojas sanas, con roya y con ojo de gallo, validadas por especialistas</td><td><b>Prueba externa</b>: nunca se usó para entrenar la detección de roya</td></tr>
+</table>
+<figure><img src="img/fondos.jpg"><figcaption>Ejemplos de cada dataset. Casi todos son hojas sobre fondo claro; solo parte de Colombia son hojas en la planta.</figcaption></figure>
+
+<h3>5.2 Fotos repetidas y "fuga" de datos</h3>
+<p>Si la misma foto aparece en el entrenamiento y en la prueba, el modelo "ya la vio" y las métricas salen falsamente altas. Se buscaron fotos repetidas de dos formas:</p>
+<ul>
+  <li><b>Duplicado exacto:</b> mismo archivo, comparando su huella digital MD5.</li>
+  <li><b>Casi duplicado:</b> la misma foto achicada o recomprimida, comparando su huella visual pHash.</li>
+</ul>
+<p>Hallazgos:</p>
+<ul>
+  <li>BRACOL Original está casi entero dentro de BRACOL Reviewed.</li>
+  <li>Unas 300 fotos de BRACOL son las mismas de Coffee_leaf_diseases.</li>
+</ul>
+<p><b>Regla aplicada:</b> las fotos repetidas se agrupan, y un grupo nunca se reparte entre entrenamiento y prueba.</p>
+<p>En Saposoa, el pHash juntaba hojas distintas porque todas tienen la misma composición (hoja centrada sobre fondo blanco). Ahí solo se usaron duplicados exactos.</p>
+<table>
+<tr><th>Conjunto</th><th>Fotos</th><th>Para qué</th></tr>
+<tr><td>Entrenamiento</td><td>3 428</td><td>El modelo aprende</td></tr>
+<tr><td>Validación</td><td>828</td><td>Elegir la mejor versión y calibrar umbrales</td></tr>
+<tr><td>Prueba interna</td><td>916</td><td>Medir el resultado final (mismas fuentes, fotos nunca vistas)</td></tr>
+<tr><td>Prueba externa (Saposoa)</td><td>1 498</td><td>Medir si funciona en otro país, con otra cámara</td></tr>
+</table>
+
+<h3>5.3 Escala de severidad</h3>
+<p>Se parte de la escala oficial de SENASA (2012) y se conservan sus cortes de 5 % y 20 %. El tramo de 5–20 % se divide en dos para dar más detalle donde está la mayoría de los casos. Todo lo que pasa de 20 % se agrupa en el nivel máximo, por dos razones:</p>
+<ul>
+  <li>desde ahí la hoja está en riesgo (Cenicafé, Avance Técnico 498: con más de 30 % "puede ocurrir su caída");</li>
+  <li>no hay datos para distinguir niveles más altos.</li>
+</ul>
+<table>
+<tr><th>Nivel</th><th>% de la hoja con roya</th><th>Semáforo</th><th>Lo que ve el agricultor</th></tr>
+<tr><td>0</td><td>sin roya</td><td>⚪</td><td>Hoja sana</td></tr>
+<tr><td>1</td><td>≤ 5 %</td><td>🟢</td><td>Recuperable: la hoja sigue funcionando</td></tr>
+<tr><td>2</td><td>5 – 10 %</td><td>🟡</td><td>Atención: conviene actuar pronto</td></tr>
+<tr><td>3</td><td>10 – 20 %</td><td>🟠</td><td>En riesgo</td></tr>
+<tr><td>4</td><td>≥ 20 %</td><td>🔴</td><td>Crítico: la hoja probablemente se perderá</td></tr>
+</table>
+<figure><img src="img/nb01_01.png" style="max-height:60mm"><figcaption>Distribución del % de roya en las hojas con máscara: casi todas tienen menos de 20 %.</figcaption></figure>
+
+<h2 class="salto">6. Cómo "ve" la inteligencia artificial</h2>
+<h3>6.1 Una red neuronal, en palabras simples</h3>
+<p>Una <b>red neuronal convolucional</b> es un programa que aprende a reconocer patrones en imágenes viendo miles de ejemplos. Las primeras capas detectan cosas simples (bordes, colores); las siguientes combinan esas piezas en formas más complejas (una mancha naranja, la textura de la hoja). No se le programan reglas: se le muestran fotos con la respuesta correcta y la red ajusta sola millones de números internos hasta acertar.</p>
+
+<h3>6.2 Tres formas de resolver el problema</h3>
+<table>
+<tr><th>Opción</th><th>Qué entrega</th><th>¿Sirve para el %?</th><th>Decisión</th></tr>
+<tr><td><b>Clasificación + Grad-CAM</b></td><td>"Tiene roya: sí/no" y un mapa de <i>hacia dónde miró</i> la red</td><td>No: Grad-CAM no mide cuánta lesión hay</td><td>Se entrenó como comparación</td></tr>
+<tr><td><b>Detección con recuadros</b> (tipo YOLO)</td><td>Cuadros alrededor de cada mancha</td><td>Mal: un cuadro incluye tejido sano y no da el área de la hoja</td><td>Descartado (además, la versión más usada tiene licencia AGPL)</td></tr>
+<tr><td><b>Segmentación semántica</b></td><td>Pinta cada píxel como hoja, roya u otra afección</td><td><b>Sí</b>: % = píxeles de roya ÷ píxeles de hoja</td><td><b>Elegida</b></td></tr>
+</table>
+<p><b>Matriz de decisión.</b> Cada opción recibe un puntaje de 1 (malo) a 5 (muy bueno) en cada criterio, y cada criterio tiene un peso según su importancia para el proyecto. El total va de 0 a 100.</p>
+<table>
+<tr><th>Criterio</th><th>Peso</th><th>Clasificación + Grad-CAM</th><th>Detección (YOLO)</th><th>Segmentación (U-Net)</th></tr>
+<tr><td>Mide el % de hoja afectada (requisito central)</td><td>30 %</td><td>1</td><td>2</td><td>5</td></tr>
+<tr><td>Acierto en fotos de otro país (Saposoa)</td><td>25 %</td><td>4 (F1 90,4 %)</td><td>3 (no entrenado; estimado)</td><td>5 (F1 94,1 %)</td></tr>
+<tr><td>Aprovecha todos los datasets (máscaras y recuadros)</td><td>15 %</td><td>3</td><td>3</td><td>5</td></tr>
+<tr><td>Velocidad en el celular</td><td>15 %</td><td>5</td><td>4</td><td>4</td></tr>
+<tr><td>Explicación visual (dónde está la lesión)</td><td>10 %</td><td>2</td><td>4</td><td>5</td></tr>
+<tr><td>Licencia libre para uso del proyecto</td><td>5 %</td><td>5</td><td>2 (AGPL)</td><td>5</td></tr>
+<tr><th>Total ponderado (de 100)</th><th></th><th>59</th><th>58</th><th class="ok">97</th></tr>
+</table>
+<div class="caja">Con la segmentación, <b>un solo modelo</b> entrega todo lo que la app necesita:
+<ul>
+<li>el <b>porcentaje</b>, que se mide en vez de adivinarse;</li>
+<li>el <b>nivel</b>, que se calcula a partir del porcentaje;</li>
+<li>el <b>mapa de calor</b>, que es la probabilidad de roya en cada píxel;</li>
+<li>los <b>cuadros</b>, que encierran cada mancha.</li>
+</ul>
+Por eso el mapa de calor de RoyaScan <b>no es Grad-CAM</b>: muestra la lesión que el modelo pintó, no "hacia dónde miró".</div>
+
+<h3>6.3 La arquitectura elegida: U-Net con MobileNetV4</h3>
+<p>Una <b>U-Net</b> tiene dos mitades:</p>
+<ul>
+  <li><b>El codificador</b> mira la foto cada vez "desde más lejos" para entender qué hay. Usamos <b>MobileNetV4</b>, una red de Google de 2024 diseñada para celulares, que llega preentrenada con millones de fotos generales.</li>
+  <li><b>El decodificador</b> vuelve a "acercarse" para pintar, píxel por píxel, dónde está cada cosa.</li>
+</ul>
+<p>Al modelo se le agregaron dos <b>cabezas</b> pequeñas:</p>
+<ul>
+  <li>una da la <b>probabilidad de roya</b> de toda la hoja;</li>
+  <li>otra da la probabilidad de <b>minador, phoma y ojo de gallo</b>.</li>
+</ul>
+<svg viewBox="0 0 760 210" width="100%" style="margin:10px 0">
+  <style>.b{fill:#ddebd7;stroke:#2e6b3f;stroke-width:1.5}.c{fill:#fff8ec;stroke:#6b3e26;stroke-width:1.5}.t{font:12px Segoe UI, Arial;fill:#1f1a17}.a{stroke:#555;stroke-width:1.5;marker-end:url(#m)}</style>
+  <defs><marker id="m" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#555"/></marker></defs>
+  <rect class="c" x="5" y="80" width="95" height="50" rx="8"/><text class="t" x="15" y="102">Foto 640×640</text><text class="t" x="15" y="120">(sin internet)</text>
+  <rect class="b" x="130" y="40" width="150" height="130" rx="10"/><text class="t" x="142" y="65" font-weight="bold">Codificador</text><text class="t" x="142" y="85">MobileNetV4</text><text class="t" x="142" y="105">entiende la hoja</text><text class="t" x="142" y="125">(preentrenado)</text>
+  <rect class="b" x="320" y="40" width="150" height="130" rx="10"/><text class="t" x="332" y="65" font-weight="bold">Decodificador U-Net</text><text class="t" x="332" y="85">pinta cada píxel:</text><text class="t" x="332" y="105">hoja · roya · otra</text>
+  <rect class="c" x="510" y="10" width="245" height="50" rx="8"/><text class="t" x="520" y="32">Máscaras → % · nivel · mapa de calor</text><text class="t" x="520" y="50">· cuadros</text>
+  <rect class="c" x="510" y="80" width="245" height="45" rx="8"/><text class="t" x="520" y="107">Cabeza de roya → probabilidad de roya</text>
+  <rect class="c" x="510" y="145" width="245" height="50" rx="8"/><text class="t" x="520" y="167">Cabeza de enfermedades → minador,</text><text class="t" x="520" y="185">phoma, ojo de gallo</text>
+  <line class="a" x1="100" y1="105" x2="128" y2="105"/><line class="a" x1="280" y1="105" x2="318" y2="105"/>
+  <line class="a" x1="470" y1="80" x2="508" y2="40"/><line class="a" x1="280" y1="120" x2="508" y2="102"/><line class="a" x1="280" y1="150" x2="508" y2="168"/>
+</svg>
+
+<h3>6.4 Cómo se aprovecharon datasets con anotaciones distintas</h3>
+<p>Solo un dataset tiene la roya pintada píxel a píxel; los otros solo tienen recuadros. Para usar todos se combinaron cuatro "lecciones", que en el código se llaman <b>pérdidas</b>:</p>
+<ul>
+  <li><b>Píxel a píxel</b> (BCE + Dice), en fotos con máscara: "pinta exactamente lo que pintó el experto".</li>
+  <li><b>Fuera de los recuadros</b>, en fotos con recuadros: "aquí no hay roya". El interior del recuadro no se castiga, porque no sabemos qué píxeles exactos son roya.</li>
+  <li><b>MIL</b> (<i>Multiple Instance Learning</i>): "dentro de cada recuadro de roya, al menos un píxel debe ser roya".</li>
+  <li><b>Presencia</b>, en todas las fotos: "¿esta hoja tiene roya?".</li>
+</ul>
+
+<h2>7. Entrenamiento y comparación de modelos</h2>
+<p><b>Cómo se entrenó:</b></p>
+<ul>
+  <li>En una GPU NVIDIA RTX 3070, con PyTorch.</li>
+  <li>Unas 25 épocas; cada época son 2 000 fotos, con las fuentes balanceadas.</li>
+  <li>Aumentos de datos: volteos y rotaciones (la hoja no tiene "arriba"), brillo, contraste, desenfoque, ruido y compresión. Simulan fotos de celular en campo.</li>
+  <li>Se guardó la época con mejor resultado en <b>validación</b>; la prueba nunca se usó para decidir.</li>
+</ul>
+<figure><img src="img/nb02_01.png" style="max-height:55mm"><figcaption>Curvas de entrenamiento en validación: presencia de roya, Dice de roya y error del %.</figcaption></figure>
+<table>
+<tr><th>Candidato</th><th>F1 prueba</th><th>F1 Saposoa (Perú)</th><th>Especificidad Saposoa</th><th>Ojo de gallo → roya</th><th>Error del %</th></tr>
+<tr><td>A · Clasificador EfficientNet-B0 + Grad-CAM</td><td>95,5 %</td><td>90,4 %</td><td>90,5 %</td><td>19,0 %</td><td>no mide % (Grad-CAM: 9,8 puntos)</td></tr>
+<tr><td><b>C1 · U-Net + MobileNetV4 (elegido)</b></td><td>93,8 %</td><td><b>94,1 %</b></td><td><b>95,3 %</b></td><td><b>9,4 %</b></td><td>0,35 puntos</td></tr>
+<tr><td>C2 · U-Net + EfficientNet-B0</td><td>94,2 %</td><td>88,5 %</td><td>87,0 %</td><td>26,0 %</td><td>0,27 puntos</td></tr>
+</table>
+<p><b>Características de los codificadores comparados:</b></p>
+<table>
+<tr><th>Variable</th><th>MobileNetV4-Conv-Medium (elegido)</th><th>EfficientNet-B0</th></tr>
+<tr><td>Año</td><td>2024</td><td>2019</td></tr>
+<tr><td>Diseñado para</td><td>Celulares (CPU, GPU y aceleradores móviles)</td><td>Eficiencia general</td></tr>
+<tr><td>Operaciones compatibles con LiteRT en CPU</td><td>Sí, todas</td><td>Sí (usa SiLU, algo más lenta en CPU)</td></tr>
+<tr><td>F1 en Saposoa (generalización)</td><td><b>94,1 %</b></td><td>88,5 %</td></tr>
+<tr><td>Ojo de gallo confundido con roya</td><td><b>9,4 %</b></td><td>26,0 %</td></tr>
+<tr><td>Error del %</td><td>0,35 puntos</td><td><b>0,27 puntos</b></td></tr>
+<tr><td>Conclusión</td><td colspan="2">MobileNetV4 generaliza mucho mejor a fotos nuevas; EfficientNet-B0 solo gana por 0,08 puntos en el %, una diferencia que el agricultor no notaría</td></tr>
+</table>
+<p><b>Criterio de elección</b>, fijado antes de ver los resultados: el modelo debía dar % y nivel, y ganar en las fotos de Perú, que son las más parecidas al uso real. Ganó C1.</p>
+<p><b>Dos mejoras probadas después</b>, decididas solo con validación:</p>
+<ul>
+  <li>Bajar el umbral de píxel de roya a 0,25: <b>adoptado</b>, porque mejora los niveles altos.</li>
+  <li>Un ajuste extra dando más peso a las hojas graves: <b>descartado</b>, porque empeoró.</li>
+</ul>
+
+<h2 class="salto">8. Resultados</h2>
+<h3>8.1 Detección de roya frente a las metas del informe</h3>
+<table>
+<tr><th>Métrica</th><th>Meta</th><th>Prueba interna</th><th>Saposoa (Perú)</th></tr>
+<tr><td>F1</td><td>≥ 70 %</td><td class="ok">93,8 %</td><td class="ok">94,1 %</td></tr>
+<tr><td>Precision</td><td>≥ 70 %</td><td class="ok">94,2 %</td><td class="ok">91,2 %</td></tr>
+<tr><td>Especificidad</td><td>≥ 75 %</td><td class="ok">98,1 %</td><td class="ok">95,3 %</td></tr>
+<tr><td>Recall</td><td>—</td><td>93,4 %</td><td>97,2 %</td></tr>
+</table>
+<figure><img src="img/nb03_01.png" style="max-height:55mm"><figcaption>Matrices de confusión: prueba interna y Saposoa.</figcaption></figure>
+<h3>8.2 Porcentaje y F1 por nivel de severidad</h3>
+<table>
+<tr><th>Nivel</th><th>Hojas en la prueba</th><th>Precision</th><th>Recall</th><th>F1</th></tr>
+<tr><td>0 · Sin roya</td><td>353</td><td>100 %</td><td>97,5 %</td><td class="ok">98,7 %</td></tr>
+<tr><td>1 · Leve (≤ 5 %)</td><td>58</td><td>76,6 %</td><td>84,5 %</td><td class="ok">80,3 %</td></tr>
+<tr><td>2 · Moderada (5–10 %)</td><td>16</td><td>40,0 %</td><td>62,5 %</td><td class="no">48,8 %</td></tr>
+<tr><td>3 · Severa (10–20 %)</td><td>14</td><td>37,5 %</td><td>21,4 %</td><td class="no">27,3 %</td></tr>
+<tr><td>4 · Muy severa (≥ 20 %)</td><td>0</td><td colspan="3">sin hojas para medir</td></tr>
+</table>
+<figure><img src="img/nb03_02.png" style="max-height:62mm"><figcaption>% real (experto) frente al % del modelo, y matriz de niveles. En hojas muy dañadas el modelo tiende a subestimar.</figcaption></figure>
+<div class="aviso"><b>Lectura honesta.</b> Los niveles 0 y 1, que son la mayoría de casos reales, se miden bien. Los niveles 2 y 3 tienen pocas hojas de prueba, y el modelo subestima el % cuando la hoja está muy dañada. El nivel 4 no tiene ninguna hoja con máscara. Para mejorarlos se necesitan hojas muy afectadas con el área marcada por una persona.</div>
+<h3>8.3 Otras enfermedades</h3>
+<table>
+<tr><th>Enfermedad</th><th>Precision</th><th>Recall</th><th>F1</th><th>AUC</th></tr>
+<tr><td>Minador</td><td>93,5 %</td><td>77,3 %</td><td>84,7 %</td><td>0,971</td></tr>
+<tr><td>Phoma</td><td>56,0 %</td><td>87,2 %</td><td>68,2 %</td><td>0,970</td></tr>
+<tr><td>Ojo de gallo</td><td>95,5 %</td><td>93,7 %</td><td>94,6 %</td><td>0,999</td></tr>
+</table>
+<p>El ojo de gallo solo existe en Saposoa: se entrenó con la mitad de cada clase de Saposoa y se probó con la otra mitad. Su resultado podría bajar con fotos de campo.</p>
+<h3>8.4 Ejemplos reales</h3>
+<figure><img src="img/nb03_03.png"><figcaption>Saposoa: roya detectada, con su %, nivel, confianza, mapa de calor y cuadros.</figcaption></figure>
+<figure><img src="img/nb03_06.png"><figcaption>Errores reales: hojas con roya que el modelo no detectó. Se muestran a propósito, para ser transparentes.</figcaption></figure>
+<figure><img src="img/nb03_09.png" style="max-height:50mm"><figcaption>Comparación: Grad-CAM del clasificador (A) solo indica "hacia dónde mira" la red; no permite medir el %.</figcaption></figure>
+
+<h2 class="salto">9. Calidad de la foto: estudio de robustez</h2>
+<p>Para saber qué tan buena debe ser la foto, se tomaron 240 fotos de prueba y se <b>arruinaron a propósito</b> con desenfoque, ruido, oscuridad, sobreexposición, compresión y baja resolución. Luego se midió cuándo el modelo empieza a fallar.</p>
+<p>Un daño se considera aceptable si ni la detección ni el acierto del nivel caen más de 5 puntos. El límite de calidad es el punto medio entre el último grado aceptable y el primero que falla. Los indicadores se miden <b>sobre la hoja</b>, porque el fondo no importa.</p>
+<figure><img src="img/nb05_01.png"><figcaption>Los seis tipos de daño simulados, de menor a mayor.</figcaption></figure>
+<figure><img src="img/nb05_02.png" style="max-height:80mm"><figcaption>Caída del F1 y del acierto del nivel con cada daño. La línea roja marca una caída de 5 puntos.</figcaption></figure>
+<table>
+<tr><th>Indicador (sobre la hoja)</th><th>Límite</th><th>Qué le dice la app al agricultor</th></tr>
+<tr><td>Nitidez (varianza del Laplaciano)</td><td>≥ 2,2</td><td>"La foto salió borrosa. Mantén el celular quieto"</td></tr>
+<tr><td>Brillo medio de la hoja</td><td>≥ 53,6 (de 255)</td><td>"La foto está muy oscura. Busca más luz"</td></tr>
+<tr><td>Píxeles quemados por el sol</td><td>≤ 0,27 %</td><td>"Hay demasiado sol en la hoja. Busca sombra suave"</td></tr>
+<tr><td>Tamaño de la hoja en la foto</td><td>≥ 112 px de lado</td><td>"La hoja se ve muy pequeña. Acércate más"</td></tr>
+</table>
+<p>El modelo resultó <b>muy tolerante</b> al ruido y a la compresión JPEG. <b>Cámara recomendada:</b> cualquier celular actual (8 MP o más), porque el modelo trabaja a 640 × 640 px. Lo importante es que la hoja llene la foto, esté enfocada y tenga luz de día sin sol directo.</p>
+
+<h2>10. Del modelo al celular</h2>
+<p>El modelo se convirtió a <b>LiteRT</b> (antes llamado TensorFlow Lite), el motor de Google para correr IA dentro del celular sin internet. La ruta fue: PyTorch → ONNX → simplificación (onnxsim) → onnx2tf → <code>.tflite</code>.</p>
+<table>
+<tr><th>Variante</th><th>Tamaño</th><th>Tiempo en CPU (PC, 4 hilos)</th><th>Decisión</th></tr>
+<tr><td><b>float32</b></td><td>46 MB</td><td>~0,65 s</td><td><b>Elegida</b>: resultado idéntico a PyTorch</td></tr>
+<tr><td>int8 dinámico</td><td>12 MB</td><td>~36 s</td><td>Descartada: sus operaciones no usan el acelerador del procesador</td></tr>
+<tr><td>float16</td><td>22 MB</td><td>—</td><td>Descartada: solo funciona con GPU, que muchos celulares baratos no tienen</td></tr>
+</table>
+<p><b>Verificación:</b> en 60 fotos, el <code>.tflite</code> dio el mismo % y el mismo nivel en el <b>100 %</b> de los casos. Dentro de Android (emulador) también coincidió con Python: por ejemplo, 14,71 % frente a 14,71 %.</p>
+<figure><img src="img/nb04_01.png"><figcaption>Prueba de punta a punta con fotos originales, tal como lo hace la app: estado, %, nivel, enfermedades y tiempo.</figcaption></figure>
+
+<h2 class="salto">11. La aplicación RoyaScan</h2>
+<h3>11.1 Diseño pensado para el agricultor</h3>
+<p>Antes de diseñar se revisó evidencia sobre apps para usuarios con poca experiencia digital (Medhi et al., 2011; UNCDF; GSMA AgriTech UX Guidebook). Lo que se aplicó:</p>
+<ul>
+  <li><b>Una acción grande por pantalla</b> y textos de pocas palabras.</li>
+  <li><b>Íconos concretos</b>: una hoja, una cámara, un teléfono.</li>
+  <li><b>Colores de semáforo</b>, siempre acompañados de texto.</li>
+  <li><b>Voz</b>: el botón "Escuchar" lee el resultado sin internet.</li>
+  <li><b>Letra grande y alto contraste</b>, para leer al sol.</li>
+  <li>Una mascota, <b>Cafetoncio</b>, que guía con ilustraciones simples.</li>
+</ul>
+<div class="capturas">
+  <figure><img src="img/06_inicio.png"><figcaption>Inicio</figcaption></figure>
+  <figure><img src="img/05_tutorial.png"><figcaption>Tutorial de Cafetoncio</figcaption></figure>
+  <figure><img src="img/15_guia_campo.png"><figcaption>Guía de foto (hoja en la planta)</figcaption></figure>
+</div>
+<div class="capturas">
+  <figure><img src="img/10_resultado.png"><figcaption>Resultado: roya, %, nivel, cuadros</figcaption></figure>
+  <figure><img src="img/10b_ojo_de_gallo.png"><figcaption>Ojo de gallo, sin confundirlo con roya</figcaption></figure>
+  <figure><img src="img/13_recomendaciones.png"><figcaption>"¿Qué hago?" con la información de la planta</figcaption></figure>
+</div>
+<h3>11.2 Cómo funciona por dentro</h3>
+<table>
+<tr><th>Parte</th><th>Tecnología</th><th>Por qué</th></tr>
+<tr><td>App</td><td>Flutter 3.50 (lenguaje Dart)</td><td>Un solo código; se compila a una app Android nativa</td></tr>
+<tr><td>IA en el celular</td><td>LiteRT (<code>tflite_flutter</code>) en un hilo propio; GPU si existe, si no CPU con 4 hilos</td><td>Sin internet y sin congelar la pantalla</td></tr>
+<tr><td>Base de datos local</td><td>SQLite (<code>sqflite</code>)</td><td>Base relacional liviana que funciona sin conexión</td></tr>
+<tr><td>Fotos</td><td>Archivos en la carpeta privada de la app</td><td>No inflan la base de datos; se ven en el historial</td></tr>
+<tr><td>Ubicación</td><td>GPS del celular (<code>geolocator</code>)</td><td>El GPS funciona sin internet</td></tr>
+<tr><td>Voz</td><td>Voz del sistema (<code>flutter_tts</code>)</td><td>Funciona sin internet, en español e inglés</td></tr>
+<tr><td>Sincronización</td><td>Cola local; sube sola al recuperar la señal (<code>supabase_flutter</code>)</td><td>El agricultor no hace nada</td></tr>
+</table>
+<p><b>Flujo de un diagnóstico:</b></p>
+<ol>
+  <li>Foto.</li>
+  <li>Se reduce a 640 × 640 conservando la forma (letterbox).</li>
+  <li>El modelo la analiza en el celular.</li>
+  <li>Se calculan el %, el rango, el nivel, la confianza, los cuadros y el mapa de calor.</li>
+  <li>Se revisa la calidad sobre la hoja.</li>
+  <li>Se guarda en SQLite con la fecha, el GPS y el nombre.</li>
+  <li>Se sube al servidor cuando hay señal.</li>
+</ol>
+<h3>11.3 Diagrama de secuencia: un diagnóstico de principio a fin</h3>
+<svg viewBox="0 0 760 330" width="100%" style="margin:6px 0">
+  <style>.hd{fill:#ddebd7;stroke:#2e6b3f}.t{font:10.5px Segoe UI, Arial;fill:#1f1a17}.v{stroke:#aaa;stroke-dasharray:4 3}.m{stroke:#333;stroke-width:1.2;marker-end:url(#m4)}.r{stroke:#777;stroke-width:1.1;stroke-dasharray:5 3;marker-end:url(#m4)}</style>
+  <defs><marker id="m4" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#333"/></marker></defs>
+  <g class="t" font-weight="bold">
+  <rect class="hd" x="10" y="5" width="90" height="26" rx="5"/><text x="25" y="22">Agricultor</text>
+  <rect class="hd" x="130" y="5" width="100" height="26" rx="5"/><text x="140" y="22">Pantallas (UI)</text>
+  <rect class="hd" x="260" y="5" width="100" height="26" rx="5"/><text x="272" y="22">ScanService</text>
+  <rect class="hd" x="390" y="5" width="100" height="26" rx="5"/><text x="398" y="22">Detector (LiteRT)</text>
+  <rect class="hd" x="520" y="5" width="100" height="26" rx="5"/><text x="537" y="22">SQLite local</text>
+  <rect class="hd" x="650" y="5" width="100" height="26" rx="5"/><text x="660" y="22">SyncService →</text></g>
+  <line class="v" x1="55" y1="31" x2="55" y2="325"/><line class="v" x1="180" y1="31" x2="180" y2="325"/><line class="v" x1="310" y1="31" x2="310" y2="325"/><line class="v" x1="440" y1="31" x2="440" y2="325"/><line class="v" x1="570" y1="31" x2="570" y2="325"/><line class="v" x1="700" y1="31" x2="700" y2="325"/>
+  <line class="m" x1="55" y1="55" x2="178" y2="55"/><text class="t" x="62" y="50">1. Toma la foto</text>
+  <line class="m" x1="180" y1="80" x2="308" y2="80"/><text class="t" x="186" y="75">2. analizar(foto, intento)</text>
+  <line class="m" x1="310" y1="105" x2="438" y2="105"/><text class="t" x="316" y="100">3. imagen 640×640</text>
+  <line class="r" x1="440" y1="135" x2="312" y2="135"/><text class="t" x="318" y="130">4. máscaras + probabilidades</text>
+  <text class="t" x="316" y="158">5. calcula %, nivel, confianza,</text><text class="t" x="316" y="171">cuadros, mapa; revisa calidad</text>
+  <line class="r" x1="310" y1="195" x2="182" y2="195"/><text class="t" x="186" y="190">6. borrador del resultado</text>
+  <line class="r" x1="180" y1="220" x2="57" y2="220"/><text class="t" x="62" y="215">7. ve, escucha</text>
+  <line class="m" x1="180" y1="245" x2="568" y2="245"/><text class="t" x="330" y="240">8. guardar (fecha, GPS, nombre, fotos)</text>
+  <line class="m" x1="570" y1="275" x2="698" y2="275"/><text class="t" x="576" y="270">9. pendientes</text>
+  <text class="t" x="605" y="298">10. al haber señal: sube</text><text class="t" x="605" y="311">fotos y fila a Supabase;</text><text class="t" x="605" y="324">marca "sincronizado"</text>
+</svg>
+<h3>11.4 Diagrama de estados: foto dudosa y "no concluyente"</h3>
+<svg viewBox="0 0 760 200" width="100%" style="margin:6px 0">
+  <style>.st{fill:#fff8ec;stroke:#6b3e26;stroke-width:1.4}.ok2{fill:#ddebd7;stroke:#2e6b3f;stroke-width:1.4}.w{fill:#fff3e0;stroke:#ef6c00;stroke-width:1.4}.t{font:11px Segoe UI, Arial;fill:#1f1a17}.a{stroke:#555;stroke-width:1.3;fill:none;marker-end:url(#m5)}</style>
+  <defs><marker id="m5" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#555"/></marker></defs>
+  <rect class="st" x="10" y="80" width="95" height="40" rx="18"/><text class="t" x="30" y="104">Tomar foto</text>
+  <rect class="st" x="150" y="80" width="95" height="40" rx="18"/><text class="t" x="170" y="104">Analizar</text>
+  <rect class="w" x="300" y="10" width="180" height="40" rx="18"/><text class="t" x="310" y="34">Foto mala: "acércate / más luz"</text>
+  <rect class="w" x="300" y="80" width="180" height="40" rx="18"/><text class="t" x="310" y="98">Dudoso, 1.er intento:</text><text class="t" x="310" y="112">"toma otra foto"</text>
+  <rect class="w" x="540" y="80" width="210" height="40" rx="18"/><text class="t" x="548" y="98">Dudoso, 2.º intento: resultado con</text><text class="t" x="548" y="112">aviso + botón "llamar especialista"</text>
+  <rect class="ok2" x="300" y="150" width="180" height="40" rx="18"/><text class="t" x="310" y="174">Seguro: resultado normal</text>
+  <path class="a" d="M105,100 L148,100"/><path class="a" d="M245,90 L298,35"/><path class="a" d="M245,100 L298,100"/><path class="a" d="M245,110 L298,165"/>
+  <path class="a" d="M390,10 C390,0 60,0 57,78"/><path class="a" d="M390,120 C390,140 57,140 57,122"/>
+  <path class="a" d="M480,100 L538,100"/><text class="t" x="482" y="72">otra vez</text><text class="t" x="482" y="84">dudoso</text>
+</svg>
+<p>La duda se mide con la probabilidad de roya: entre 0,22 y 0,86 el modelo no está suficientemente seguro, y el resultado se trata como dudoso.</p>
+<p><b>Dos reglas para que el resultado no confunda:</b></p>
+<ul>
+  <li>Si hay roya confirmada, el nivel mínimo es 1.</li>
+  <li>El mapa de calor y los cuadros de roya solo aparecen si el diagnóstico es "roya".</li>
+</ul>
+
+<h2>12. Servidor y panel web</h2>
+<p>El servidor usa <b>Supabase</b>, un servicio con plan gratuito que reúne en un solo lugar:</p>
+<ul>
+  <li><b>PostgreSQL</b>: una base de datos <i>relacional</i>, es decir, de tablas con columnas definidas. Se eligió porque los datos tienen estructura fija (fecha, %, nivel, coordenadas).</li>
+  <li><b>PostGIS</b>: su extensión geográfica, que guarda los puntos GPS y permite consultas de mapa.</li>
+  <li><b>Almacenamiento de fotos</b>: un bucket privado.</li>
+  <li><b>Inicio de sesión</b> para el administrador.</li>
+  <li><b>Edge Functions</b>: pequeñas funciones en el servidor. Una de ellas habla con la IA de Gemini para el chat de Cafetoncio, y guarda la clave como secreto, nunca dentro de la app.</li>
+</ul>
+<table>
+<tr><th>Quién</th><th>Qué puede hacer (reglas de seguridad RLS)</th></tr>
+<tr><td>Celular con la app, sin cuenta</td><td>Solo <b>subir</b> evaluaciones y fotos; no puede leer, cambiar ni borrar nada</td></tr>
+<tr><td>Administrador</td><td>Ver todo en el panel y completar el país y la región</td></tr>
+<tr><td>Cualquier otra persona</td><td>Nada: los registros públicos están desactivados</td></tr>
+</table>
+<h3>12.1 Modelo de datos</h3>
+<svg viewBox="0 0 760 270" width="100%" style="margin:6px 0">
+  <style>.e{fill:#fff;stroke:#2e6b3f;stroke-width:1.5}.eh{fill:#ddebd7;stroke:#2e6b3f;stroke-width:1.5}.t{font:10.5px Segoe UI, Arial;fill:#1f1a17}.eb{font:bold 11.5px Segoe UI, Arial}.l{stroke:#555;stroke-width:1.3}</style>
+  <rect class="eh" x="10" y="10" width="170" height="24"/><text class="eb" x="18" y="27">auth.users (Supabase)</text>
+  <rect class="e" x="10" y="34" width="170" height="44"/><text class="t" x="18" y="52">PK id · email · contraseña</text><text class="t" x="18" y="68">(cifrada por Supabase)</text>
+  <rect class="eh" x="10" y="130" width="170" height="24"/><text class="eb" x="18" y="147">administradores</text>
+  <rect class="e" x="10" y="154" width="170" height="44"/><text class="t" x="18" y="172">PK/FK user_id → auth.users</text><text class="t" x="18" y="188">email · creado</text>
+  <line class="l" x1="95" y1="78" x2="95" y2="130"/><text class="t" x="100" y="100">1 — 0..1</text>
+  <rect class="eh" x="240" y="10" width="290" height="24"/><text class="eb" x="248" y="27">evaluaciones (una fila por foto)</text>
+  <rect class="e" x="240" y="34" width="290" height="230"/>
+  <text class="t" x="248" y="52">PK id (uuid, lo crea el celular)</text>
+  <text class="t" x="248" y="68">creado · recibido · agricultor · dispositivo</text>
+  <text class="t" x="248" y="84">lat · lon · precision_gps_m</text>
+  <text class="t" x="248" y="100">ubicacion (geography, calculada)</text>
+  <text class="t" x="248" y="116">pais · region · localidad</text>
+  <text class="t" x="248" y="132">estado · p_roya · pct_roya · pct_bajo · pct_alto</text>
+  <text class="t" x="248" y="148">nivel (0–4) · confianza_nivel</text>
+  <text class="t" x="248" y="164">salvable (calculada a partir del nivel)</text>
+  <text class="t" x="248" y="180">enfermedades (jsonb) · otra_afeccion · cuadros (jsonb)</text>
+  <text class="t" x="248" y="196">intento · ms_inferencia · acelerador</text>
+  <text class="t" x="248" y="212">version_modelo · version_app</text>
+  <text class="t" x="248" y="228">ruta_foto · ruta_procesada · ruta_mapa_calor</text>
+  <rect class="eh" x="590" y="80" width="165" height="24"/><text class="eb" x="598" y="97">Storage: bucket "hojas"</text>
+  <rect class="e" x="590" y="104" width="165" height="70"/><text class="t" x="598" y="122">evaluaciones/año/id/</text><text class="t" x="598" y="138">• foto.jpg (1280 px)</text><text class="t" x="598" y="154">• procesada.jpg</text><text class="t" x="598" y="170">• mapa_calor.png</text>
+  <line class="l" x1="530" y1="200" x2="588" y2="140"/><text class="t" x="540" y="195">1 — 3</text>
+</svg>
+<table>
+<tr><th>Decisión de diseño</th><th>Motivo</th></tr>
+<tr><td>El <b>id lo genera el celular</b> (UUID)</td><td>Si la subida se corta y se reintenta, la misma hoja no se guarda dos veces: el servidor rechaza el repetido</td></tr>
+<tr><td><b>salvable</b> y <b>ubicacion</b> son columnas calculadas por la base</td><td>No pueden quedar inconsistentes con el nivel o con las coordenadas</td></tr>
+<tr><td>Enfermedades y cuadros en <b>jsonb</b></td><td>Se pueden agregar enfermedades nuevas sin cambiar la tabla</td></tr>
+<tr><td>Fotos en Storage; en la tabla solo su <b>ruta</b></td><td>La base queda liviana y rápida; las fotos se sirven con enlaces temporales de 1 hora</td></tr>
+<tr><td>Sin tabla de agricultores</td><td>No hay cuentas: el nombre y un identificador anónimo del celular bastan, y se piden menos datos personales</td></tr>
+<tr><td>En el celular, la misma tabla más un campo <b>sincronizado</b></td><td>Funciona como cola: lo no subido se reintenta solo</td></tr>
+</table>
+<p>El <b>panel web</b> está hecho con Next.js (React) y lo usa solo el administrador. Muestra:</p>
+<ul>
+  <li>un mapa del mundo con un punto por foto, coloreado por nivel;</li>
+  <li>filtros por país, región, estado, nivel, % de roya, recuperable o no, enfermedad, agricultor y fechas;</li>
+  <li>indicadores y gráficos (hojas por nivel, % de hojas con roya por mes);</li>
+  <li>una ficha de cada foto con el mapa de calor y los cuadros;</li>
+  <li>exportación a Excel.</li>
+</ul>
+<p>El país y la región se obtienen de las coordenadas GPS con OpenStreetMap (geocodificación inversa), así que funciona en cualquier país.</p>
+
+<h2 class="salto">13. Decisiones tecnológicas: matrices de comparación</h2>
+<p>Cada decisión se tomó comparando opciones con las variables que más importan para RoyaScan. <span class="ok">✔</span> = cumple bien, ◐ = cumple a medias, <span class="no">✖</span> = no cumple. La columna sombreada es la opción elegida.</p>
+<style>.elegido{background:#eef6ea;font-weight:600}</style>
+
+<h3>13.1 Framework de entrenamiento</h3>
+<table>
+<tr><th>Variable</th><th class="elegido">PyTorch 2.11</th><th>TensorFlow 2.21</th><th>JAX</th></tr>
+<tr><td>Usa la GPU en Windows (la PC del equipo)</td><td class="elegido">✔ CUDA nativo</td><td>✖ desde la 2.11 solo con WSL2</td><td>✖ sin soporte oficial en Windows</td></tr>
+<tr><td>Modelos de segmentación listos (U-Net, MobileNetV4)</td><td class="elegido">✔ timm + segmentation_models_pytorch</td><td>◐ menos variedad</td><td>◐ pocos</td></tr>
+<tr><td>Paso al celular</td><td class="elegido">◐ vía ONNX → LiteRT (un paso más)</td><td>✔ directo</td><td>◐ vía conversión</td></tr>
+<tr><td>Uso en investigación actual</td><td class="elegido">✔ mayoritario</td><td>◐</td><td>◐</td></tr>
+</table>
+
+<h3>13.2 Motor de IA en el celular</h3>
+<table>
+<tr><th>Variable</th><th class="elegido">LiteRT float32</th><th>LiteRT int8</th><th>LiteRT float16</th><th>ONNX Runtime Mobile</th><th>ExecuTorch</th></tr>
+<tr><td>Tamaño</td><td class="elegido">46 MB</td><td>12 MB</td><td>22 MB</td><td>~46 MB</td><td>~46 MB</td></tr>
+<tr><td>Tiempo por foto en CPU</td><td class="elegido">~0,7 s</td><td>~36 s</td><td>no corre en CPU</td><td>similar</td><td>similar</td></tr>
+<tr><td>Resultado idéntico al modelo original</td><td class="elegido">✔ 100 %</td><td>◐</td><td>—</td><td>✔</td><td>✔</td></tr>
+<tr><td>Funciona en celulares sin GPU</td><td class="elegido">✔</td><td>✔</td><td>✖</td><td>✔</td><td>✔</td></tr>
+<tr><td>Plugin maduro para Flutter</td><td class="elegido">✔ tflite_flutter</td><td>✔</td><td>✔</td><td>◐</td><td>✖</td></tr>
+</table>
+
+<h3>13.3 Tecnología de la app</h3>
+<table>
+<tr><th>Variable</th><th class="elegido">Flutter</th><th>Kotlin nativo</th><th>React Native</th><th>Web app (PWA)</th></tr>
+<tr><td>Cámara, GPS y voz sin internet</td><td class="elegido">✔</td><td>✔</td><td>✔</td><td>◐ limitado por el navegador</td></tr>
+<tr><td>Ejecutar el modelo LiteRT localmente</td><td class="elegido">✔ plugin oficial de la comunidad</td><td>✔</td><td>◐ librerías menos mantenidas</td><td>◐ más lento</td></tr>
+<tr><td>Un solo código para Android y, a futuro, iPhone</td><td class="elegido">✔</td><td>✖</td><td>✔</td><td>✔</td></tr>
+<tr><td>Rendimiento de la interfaz</td><td class="elegido">✔ compilado a nativo</td><td>✔</td><td>◐</td><td>◐</td></tr>
+<tr><td>Instalable sin Play Store (APK por WhatsApp)</td><td class="elegido">✔</td><td>✔</td><td>✔</td><td>◐</td></tr>
+</table>
+
+<h3>13.4 Base de datos en el celular</h3>
+<table>
+<tr><th>Variable</th><th class="elegido">SQLite (sqflite)</th><th>Hive / Isar</th><th>Archivos JSON</th></tr>
+<tr><td>Consultas por fecha y "pendientes de subir"</td><td class="elegido">✔ SQL con índices</td><td>◐</td><td>✖ hay que leer todo</td></tr>
+<tr><td>Misma estructura que la base del servidor</td><td class="elegido">✔ tablas relacionales en los dos lados</td><td>✖ no relacional</td><td>✖</td></tr>
+<tr><td>Proyecto activo y estable</td><td class="elegido">✔ estándar de Android</td><td>◐ Isar sin mantenimiento activo</td><td>✔</td></tr>
+<tr><td>Resiste cortes (no se corrompe)</td><td class="elegido">✔ transacciones</td><td>◐</td><td>✖</td></tr>
+</table>
+
+<h3>13.5 Servidor</h3>
+<table>
+<tr><th>Variable</th><th class="elegido">Supabase</th><th>Firebase</th><th>Servidor propio (FastAPI + VPS)</th></tr>
+<tr><td>Base relacional SQL (datos con columnas fijas, filtros, exportar)</td><td class="elegido">✔ PostgreSQL</td><td>✖ Firestore es no relacional</td><td>✔</td></tr>
+<tr><td>Datos geográficos (mapa, distancias)</td><td class="elegido">✔ PostGIS</td><td>◐ básico</td><td>✔ hay que instalarlo</td></tr>
+<tr><td>Seguridad por fila declarada en la base</td><td class="elegido">✔ RLS</td><td>✔ reglas propias</td><td>◐ hay que programarla</td></tr>
+<tr><td>Fotos, login y funciones incluidos</td><td class="elegido">✔</td><td>✔</td><td>✖ todo aparte</td></tr>
+<tr><td>Costo para el piloto</td><td class="elegido">✔ plan gratuito</td><td>✔ plan gratuito</td><td>✖ pago mensual</td></tr>
+<tr><td>Mantenimiento (parches, copias de seguridad)</td><td class="elegido">✔ lo hace el proveedor</td><td>✔</td><td>✖ lo hace el equipo</td></tr>
+<tr><td>Salida del proveedor</td><td class="elegido">✔ PostgreSQL estándar, se puede exportar</td><td>◐ formato propio</td><td>✔</td></tr>
+</table>
+
+<h3>13.6 Panel web y mapas</h3>
+<table>
+<tr><th>Variable</th><th class="elegido">Next.js + Leaflet/OSM</th><th>Streamlit</th><th>Power BI / Looker Studio</th><th>Google Maps</th></tr>
+<tr><td>Inicio de sesión ligado a la base (solo el admin)</td><td class="elegido">✔ Supabase Auth</td><td>◐</td><td>◐ cuentas propias</td><td>—</td></tr>
+<tr><td>Ficha con mapa de calor y cuadros encendibles</td><td class="elegido">✔</td><td>◐</td><td>✖</td><td>—</td></tr>
+<tr><td>Mapa mundial gratuito sin tarjeta</td><td class="elegido">✔ OpenStreetMap</td><td>✔</td><td>◐</td><td>✖ pide facturación</td></tr>
+<tr><td>Hospedaje gratuito</td><td class="elegido">✔ Vercel</td><td>◐</td><td>◐ licencias</td><td>—</td></tr>
+</table>
+
+<h3>13.7 Chat de Cafetoncio</h3>
+<table>
+<tr><th>Variable</th><th class="elegido">Gemini (plan gratuito) vía Edge Function</th><th>Modelo de pago (GPT, Claude)</th><th>Modelo de lenguaje dentro del celular</th></tr>
+<tr><td>Costo</td><td class="elegido">✔ gratis con límite diario</td><td>✖ pago por uso</td><td>✔</td></tr>
+<tr><td>Calidad de respuesta en español</td><td class="elegido">✔</td><td>✔</td><td>◐</td></tr>
+<tr><td>Peso en el celular</td><td class="elegido">✔ nada</td><td>✔ nada</td><td>✖ 1–4 GB extra; lento en gama baja</td></tr>
+<tr><td>Clave protegida (no extraíble del APK)</td><td class="elegido">✔ secreto en el servidor</td><td>✔ si se usa igual</td><td>—</td></tr>
+<tr><td>Sin internet</td><td class="elegido">✖ (Cafetoncio duerme y lo dice)</td><td>✖</td><td>✔</td></tr>
+</table>
+
+<h3>13.8 Cuentas de usuario</h3>
+<table>
+<tr><th>Variable</th><th class="elegido">Perfil local (solo nombre)</th><th>Cuenta con correo y contraseña</th></tr>
+<tr><td>Usable sin señal desde el primer día</td><td class="elegido">✔</td><td>✖ necesita internet para registrarse</td></tr>
+<tr><td>Facilidad para usuarios con poca experiencia digital</td><td class="elegido">✔</td><td>✖ olvido de contraseñas</td></tr>
+<tr><td>Datos personales pedidos</td><td class="elegido">✔ mínimos</td><td>◐</td></tr>
+<tr><td>Recuperar el historial al cambiar de celular</td><td class="elegido">✖ (queda en el servidor, no en el celular nuevo)</td><td>✔</td></tr>
+</table>
+
+<h2>14. Pruebas y aseguramiento de calidad</h2>
+<table>
+<tr><th>Nivel de prueba</th><th>Qué se prueba</th><th>Cómo</th><th>Resultado</th></tr>
+<tr><td>Evaluación del modelo</td><td>Métricas de detección, %, niveles y enfermedades</td><td>Notebooks 02–03 sobre prueba interna y Saposoa, nunca usadas para entrenar</td><td class="ok">Metas superadas (sección de Resultados)</td></tr>
+<tr><td>Robustez</td><td>Fotos borrosas, oscuras, quemadas, comprimidas, pequeñas</td><td>Notebook 05: 240 fotos × 6 daños × varios grados</td><td class="ok">Límites de calidad calculados</td></tr>
+<tr><td>Paridad de conversión</td><td>Que el modelo del celular diga lo mismo que el original</td><td>Notebook 04: 60 fotos, PyTorch frente a LiteRT</td><td class="ok">Mismo % y nivel en el 100 %</td></tr>
+<tr><td>Prueba unitaria</td><td>Escala de severidad (cortes 0,1 / 5 / 10 / 20 %)</td><td><code>flutter test</code> (<code>test/widget_test.dart</code>)</td><td class="ok">Pasa</td></tr>
+<tr><td>Prueba de integración</td><td>El modelo corriendo dentro de Android</td><td><code>integration_test/model_test.dart</code> en el emulador</td><td class="ok">Pasa: 14,71 % igual que en Python</td></tr>
+<tr><td>Prueba de interfaz</td><td>Recorrido completo: idioma, tutorial, foto, resultado, historial</td><td>Script que maneja el emulador y guarda capturas (<code>tool/ui_drive.py</code>)</td><td class="ok">Capturas de este documento</td></tr>
+<tr><td>Prueba del servidor</td><td>Permisos: el celular sube pero no lee; repetidos rechazados</td><td>Llamadas directas a la API con la clave pública</td><td class="ok">Subida 201, lectura bloqueada, repetido 409</td></tr>
+<tr><td>Prueba de aceptación</td><td>Uso real por el equipo con celulares propios</td><td>APK instalado por WhatsApp</td><td>En curso</td></tr>
+<tr><td>Validación agronómica</td><td>Recomendaciones y casos de campo</td><td>Revisión del agrónomo</td><td>Pendiente</td></tr>
+</table>
+
+<h2>15. Seguridad y privacidad</h2>
+<table>
+<tr><th>Riesgo</th><th>Medida</th></tr>
+<tr><td>Que alguien lea los datos de otros agricultores</td><td>RLS: el rol público solo puede <b>insertar</b>; leer solo lo puede el administrador registrado en la tabla <code>administradores</code></td></tr>
+<tr><td>Que alguien cree una cuenta y entre al panel</td><td>Registro público desactivado; el administrador se crea a mano</td></tr>
+<tr><td>Que se extraiga una clave del APK</td><td>La app solo lleva la clave <i>publishable</i>, que es pública por diseño; la clave secreta y la de Gemini viven como secretos en el servidor</td></tr>
+<tr><td>Fotos accesibles desde internet</td><td>Bucket privado; el panel genera enlaces que expiran en 1 hora</td></tr>
+<tr><td>Datos interceptados en el camino</td><td>Toda la comunicación va por HTTPS</td></tr>
+<tr><td>Datos personales</td><td>Solo nombre y ubicación, con permiso de GPS del sistema; sin correo ni teléfono del agricultor. Antes de un despliegue real: añadir un aviso de consentimiento conforme a la Ley N.° 29733 de Protección de Datos Personales (Perú)</td></tr>
+<tr><td>Chat dando consejos peligrosos</td><td>Instrucciones del sistema: no dar dosis de fungicidas y derivar al técnico</td></tr>
+</table>
+
+<h2>16. Despliegue, mantenimiento y costos</h2>
+<h3>16.1 Cómo se entrega cada parte</h3>
+<table>
+<tr><th>Parte</th><th>Entrega</th></tr>
+<tr><td>App</td><td><code>RoyaScan-arm64.apk</code> (75 MB, celulares de los últimos ~8 años) y <code>RoyaScan-universal.apk</code> (127 MB, sirve en cualquier celular, también en emuladores). A futuro: Google Play (pago único de 25 USD)</td></tr>
+<tr><td>Base de datos</td><td>Un único archivo <code>schema.sql</code> que se pega en Supabase y se puede ejecutar más de una vez</td></tr>
+<tr><td>Chat</td><td>Función <code>cafetoncio</code> publicada en Supabase + secreto <code>GEMINI_API_KEY</code></td></tr>
+<tr><td>Panel</td><td>Repositorio de GitHub importado en Vercel, o <code>npm run dev</code> en la PC</td></tr>
+</table>
+<h3>16.2 Actualizar el modelo sin rehacer la app</h3>
+<ol>
+<li>Juntar fotos nuevas, por ejemplo de Villa Rica, y marcarlas.</li>
+<li>Volver a ejecutar los notebooks 01–05: datos, entrenamiento, evaluación, conversión y robustez.</li>
+<li>Copiar <code>roya_segmenter.tflite</code>, <code>model_card.json</code> y <code>quality_gates.json</code> a <code>assets/model/</code> y compilar el APK.</li>
+<li>Cada diagnóstico guarda <code>version_modelo</code> y <code>version_app</code>, así el panel puede comparar versiones en el campo.</li>
+</ol>
+<h3>16.3 Costos del piloto</h3>
+<table>
+<tr><th>Concepto</th><th>Costo</th><th>Límite a vigilar</th></tr>
+<tr><td>Entrenamiento</td><td>0 (GPU propia RTX 3070)</td><td>—</td></tr>
+<tr><td>Supabase (plan gratuito)</td><td>0</td><td>500 MB de base y 1 GB de fotos: unas 2 000–3 000 evaluaciones con sus 3 imágenes. El proyecto se pausa tras 7 días sin uso</td></tr>
+<tr><td>Gemini (plan gratuito)</td><td>0</td><td>Límite diario de consultas</td></tr>
+<tr><td>Vercel (plan Hobby)</td><td>0</td><td>Uso no comercial</td></tr>
+<tr><td>OpenStreetMap</td><td>0</td><td>1 consulta de lugar por segundo (el panel ya lo respeta)</td></tr>
+<tr><td>Google Play (opcional)</td><td>25 USD, pago único</td><td>—</td></tr>
+<tr><td>Escalar (opcional)</td><td>Supabase Pro ~25 USD/mes</td><td>8 GB de base, 100 GB de fotos</td></tr>
+</table>
+
+<h2>17. Problemas encontrados y cómo se resolvieron</h2>
+<table>
+<tr><th>Problema</th><th>Causa</th><th>Solución</th></tr>
+<tr><td>Fotos repetidas entre datasets</td><td>BRACOL y Coffee_leaf_diseases vienen del mismo origen</td><td>Agrupar por huella digital; un grupo nunca se reparte entre entrenamiento y prueba</td></tr>
+<tr><td>La conversión al celular fallaba</td><td>onnx2tf traducía mal los <i>Resize</i> del decoder</td><td>Simplificar el grafo ONNX antes de convertir</td></tr>
+<tr><td>La verificación decía que el celular daba otros resultados</td><td>El modelo de referencia quedó en "modo entrenamiento" tras exportar</td><td>Forzar el modo evaluación; ahora coinciden al 100 %</td></tr>
+<tr><td>Límites de calidad que rechazaban casi todo</td><td>Se medía sobre toda la foto (fondo incluido)</td><td>Medir solo sobre la hoja y usar la frontera entre lo aceptable y lo que falla</td></tr>
+<tr><td>"No concluyente" en 28 % de las fotos</td><td>Criterio de certeza demasiado estricto</td><td>Elegir la certeza más alta que deje como máximo 10 % de dudas en validación (resultó 98 %)</td></tr>
+<tr><td>La sesión de trabajo se cerró de noche</td><td>Disco C: lleno y memoria virtual agotada</td><td>Todo el desarrollo y las cachés se movieron a D:; procesos largos independientes</td></tr>
+<tr><td>Error de compilación de Android</td><td>Java 25 de Android Studio, incompatible con un plugin</td><td>Fijar el JDK 21</td></tr>
+</table>
+
+<h2>18. Riesgos, limitaciones y trabajo futuro</h2>
+<h3>18.1 Riesgos del proyecto</h3>
+<table>
+<tr><th>Riesgo</th><th>Probabilidad</th><th>Impacto</th><th>Respuesta</th></tr>
+<tr><td>Menor acierto con hojas en la planta y fondo de bosque</td><td>Alta</td><td>Alto</td><td>Guía "mano detrás de la hoja"; reentrenar con fotos de Villa Rica</td></tr>
+<tr><td>Recomendación agronómica incorrecta</td><td>Media</td><td>Alto</td><td>Textos preliminares, validación del agrónomo, botón de especialista</td></tr>
+<tr><td>Celulares de gama baja lentos</td><td>Media</td><td>Medio</td><td>Medir en equipos reales; opción futura de modelo más pequeño</td></tr>
+<tr><td>Límite del plan gratuito de Supabase</td><td>Media</td><td>Medio</td><td>Las fotos ya se comprimen; vigilar el uso; plan Pro si crece</td></tr>
+<tr><td>Proyecto de Supabase pausado por inactividad</td><td>Media</td><td>Bajo</td><td>Los datos esperan en el celular y se suben al reactivarlo</td></tr>
+<tr><td>Cambio o fin del plan gratuito de Gemini</td><td>Baja</td><td>Bajo</td><td>El chat es opcional; se puede cambiar de proveedor solo en la función</td></tr>
+<tr><td>Baja adopción por parte de los agricultores</td><td>Media</td><td>Alto</td><td>Diseño para baja alfabetización digital, voz, capacitación con Cafetoncio</td></tr>
+</table>
+<h3>18.2 Limitaciones y trabajo futuro</h3>
+<ul>
+<li><b>Fotos de campo:</b> casi todas las fotos de entrenamiento son hojas sueltas sobre fondo claro. Con la hoja en la planta, la detección baja a F1 0,81, y el % se subestima porque cuenta también las hojas de alrededor. Mientras tanto, la guía pide poner la mano detrás de la hoja. <b>Lo que de verdad lo resuelve:</b> fotos de Villa Rica para reentrenar.</li>
+<li><b>Niveles 3 y 4:</b> faltan hojas muy afectadas con el área marcada por una persona.</li>
+<li><b>Recomendaciones:</b> son preliminares hasta que las valide el agrónomo.</li>
+<li><b>Tiempo de respuesta:</b> falta medirlo en un celular de gama baja real.</li>
+<li><b>Cálculo para la planta entera</b> (30 % / 60 % de hojas enfermas): hoy se muestra como información; a futuro, un "modo planta" con varias fotos.</li>
+</ul>
+
+<h2>19. Glosario</h2>
+<table>
+<tr><td><b>F1</b></td><td>Combina precisión y recall en un solo número; 100 % es perfecto.</td></tr>
+<tr><td><b>Precision</b></td><td>De las hojas que el modelo marcó con roya, cuántas la tenían de verdad.</td></tr>
+<tr><td><b>Recall</b></td><td>De las hojas que tenían roya, cuántas detectó el modelo.</td></tr>
+<tr><td><b>Especificidad</b></td><td>De las hojas sin roya, cuántas identificó correctamente como sin roya.</td></tr>
+<tr><td><b>Dice / IoU</b></td><td>Cuánto coincide la zona pintada por el modelo con la del experto (1 = idéntica).</td></tr>
+<tr><td><b>Validación / prueba</b></td><td>Fotos separadas del entrenamiento: la validación sirve para decidir; la prueba, solo para medir al final.</td></tr>
+<tr><td><b>Segmentación</b></td><td>Clasificar cada píxel de la imagen (hoja, roya, fondo).</td></tr>
+<tr><td><b>Grad-CAM</b></td><td>Técnica que muestra hacia dónde "miró" un clasificador; no mide lesiones.</td></tr>
+<tr><td><b>LiteRT</b></td><td>Motor de Google para ejecutar modelos de IA dentro del celular.</td></tr>
+<tr><td><b>RLS</b></td><td>Reglas de seguridad por fila en PostgreSQL: deciden quién puede leer o escribir cada dato.</td></tr>
+<tr><td><b>Letterbox</b></td><td>Achicar la foto sin deformarla, rellenando con bordes para que quede cuadrada.</td></tr>
+</table>
+
+<h2>20. Referencias</h2>
+<ul>
+<li>SENASA (2012). <i>Guía de evaluación de daño de los cultivos agrícolas: incidencia y severidad en las enfermedades.</i></li>
+<li>López-Vásquez, J. M. et al. (2018). <i>Diagrama de Área Estándar para la estimación visual de severidad de roya del cafeto.</i> Avances Técnicos Cenicafé 498.</li>
+<li>Ocaña-Zuñiga, C. et al. (2024). <i>Coffee rust severity analysis in agroforestry systems using deep learning in Peruvian tropical ecosystems.</i> Agriculture, 15(1), 39.</li>
+<li>Ronneberger, O. et al. (2015). <i>U-Net: Convolutional Networks for Biomedical Image Segmentation.</i> MICCAI.</li>
+<li>Qin, D. et al. (2024). <i>MobileNetV4: Universal Models for the Mobile Ecosystem.</i> Google.</li>
+<li>Selvaraju, R. et al. (2017). <i>Grad-CAM: Visual Explanations from Deep Networks.</i> ICCV.</li>
+<li>Medhi, I., Patnaik, S., Brunskill, E. et al. (2011). <i>Designing mobile interfaces for novice and low-literacy users.</i> ACM TOCHI.</li>
+<li>GSMA (2025). <i>AgriTech UX Design Guidebook.</i></li>
+<li>Datasets: Coffee leaf diseases (BRACOL), CoffeeLeaf-CO-v2 / Silva et al. (CC BY 4.0), BRACOL Reviewed (Roboflow, CC BY 4.0), Coffee leaf dataset by phytosanitary class (Saposoa, Perú).</li>
+</ul>
+<p style="margin-top:20px;font-size:9pt;color:#666">Código y detalle completo: carpetas <code>coffee_rust_detector</code> (notebooks 01–05), <code>royascan</code> (app) y <code>royascan_servidor</code> (base de datos, función de chat y panel web).</p>
+</body>
+</html>

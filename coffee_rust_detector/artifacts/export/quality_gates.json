@@ -1,0 +1,7 @@
+{
+ "nota": "indicadores medidos SOBRE LA HOJA (m\u00e1scara de hoja del modelo, prob > 0.5, erosi\u00f3n 7x7) en la imagen 640x640; l\u00edmite = punto medio entre el \u00faltimo grado aceptable y el primero que falla",
+ "nitidez_minima_hoja": 2.21,
+ "brillo_minimo_hoja": 53.6,
+ "max_pct_quemados_hoja": 0.27,
+ "resolucion_minima_hoja_px": 112
+}

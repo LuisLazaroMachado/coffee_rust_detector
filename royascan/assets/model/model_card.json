@@ -1,0 +1,153 @@
+{
+  "app": "RoyaScan",
+  "modelo": "C1_unet_mobilenetv4 + cabeza de enfermedades",
+  "variante_tflite": "roya_float32.tflite",
+  "entrada": {
+    "forma": [
+      1,
+      640,
+      640,
+      3
+    ],
+    "formato": "NHWC float32, RGB",
+    "preparacion": "letterbox: escalar el lado mayor a 640 conservando proporción, centrar y rellenar con negro (0)",
+    "normalizacion": {
+      "media": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "desv": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "nota": "pixel/255, luego (x-media)/desv"
+    }
+  },
+  "salidas": {
+    "seg_prob": {
+      "forma": [
+        1,
+        640,
+        640,
+        3
+      ],
+      "canales": [
+        "hoja",
+        "roya",
+        "otra_afeccion"
+      ]
+    },
+    "roya_prob": {
+      "forma": [
+        1,
+        1
+      ]
+    },
+    "enfermedad_prob": {
+      "forma": [
+        1,
+        3
+      ],
+      "orden": [
+        "minador",
+        "phoma",
+        "ojo_de_gallo"
+      ]
+    },
+    "nota": "onnx2tf puede renombrar las salidas: identificarlas por su forma"
+  },
+  "decision_roya": {
+    "umbral_presencia": 0.37999999999999995,
+    "no_concluyente_entre": [
+      0.22,
+      0.86
+    ],
+    "umbral_pixel_hoja": 0.5,
+    "umbral_pixel_roya": 0.25,
+    "porcentaje": "100 * pixeles_roya / pixeles_hoja (roya cuenta como hoja)",
+    "rango_porcentaje": {
+      "bajo": "umbral de píxel roya + 0.25",
+      "alto": "umbral de píxel roya - 0.15"
+    },
+    "confianza_nivel": "fracción del rango [bajo, alto] que cae dentro del nivel asignado"
+  },
+  "escala": {
+    "0": {
+      "nombre": "Sin roya",
+      "rango": "0 %",
+      "semaforo": "⚪",
+      "estado_hoja": "Hoja sana"
+    },
+    "1": {
+      "nombre": "Leve",
+      "rango": "≤ 5 %",
+      "semaforo": "🟢",
+      "estado_hoja": "Recuperable: la hoja sigue funcionando"
+    },
+    "2": {
+      "nombre": "Moderada",
+      "rango": "5 – 10 %",
+      "semaforo": "🟡",
+      "estado_hoja": "Atención: conviene actuar pronto"
+    },
+    "3": {
+      "nombre": "Severa",
+      "rango": "10 – 20 %",
+      "semaforo": "🟠",
+      "estado_hoja": "En riesgo: la hoja pierde capacidad de alimentar a la planta"
+    },
+    "4": {
+      "nombre": "Muy severa",
+      "rango": "≥ 20 %",
+      "semaforo": "🔴",
+      "estado_hoja": "Crítico: la hoja probablemente se perderá"
+    }
+  },
+  "escala_cortes": {
+    "sin_roya_si_pct_menor_a": 0.1,
+    "nivel1_hasta": 5,
+    "nivel2_hasta": 10,
+    "nivel3_menor_a": 20
+  },
+  "enfermedades": {
+    "umbrales": {
+      "minador": 0.61,
+      "phoma": 0.5099999999999999,
+      "ojo_de_gallo": 0.5399999999999999
+    },
+    "temperaturas": [
+      1.0499999523162842,
+      1.149999976158142,
+      0.8999999761581421
+    ],
+    "aviso_otra_afeccion": "si no hay roya ni enfermedad sobre su umbral y el canal otra_afeccion cubre >= 1.0 % de la hoja"
+  },
+  "info_planta": "Según el manejo integrado de la roya (SENASA / INIA), una planta con menos del 30 % de sus hojas enfermas puede recuperarse sin perder la cosecha; si pierde más del 60 % de sus hojas, normalmente solo se recupera con poda o recepa. Revisa varias hojas de la misma planta.",
+  "reglas_presentacion": [
+    "Si el estado es roya, nivel = max(1, nivel(%))",
+    "Mapa de calor y recuadros de roya solo si el estado es roya",
+    "Recuadros: componentes conexas de la máscara de roya con área >= 6 px (en 640x640)",
+    "No concluyente: 1er intento pedir otra foto; 2do intento mostrar resultado con aviso de confianza baja y número de soporte",
+    "Otras enfermedades: mostrar solo las que superan su umbral, con su probabilidad"
+  ],
+  "metricas_resumen": {
+    "test_f1": 0.9383259911894273,
+    "saposoa_f1": 0.9408341416100873,
+    "saposoa_especificidad": 0.9529529529529529,
+    "error_pct_medio": 0.35579531697579897,
+    "f1_por_nivel": {
+      "0": 0.9870875179340028,
+      "1": 0.8032786885245902,
+      "2": 0.4878048780487805,
+      "3": 0.2727272727272727,
+      "4": 0.0
+    },
+    "enfermedades_f1": {
+      "minador": 0.8467153284671532,
+      "phoma": 0.6824146981627297,
+      "ojo_de_gallo": 0.9458917835671342
+    }
+  }
+}

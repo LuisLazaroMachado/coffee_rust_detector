@@ -1,0 +1,10 @@
+# Solo se versiona el software del proyecto (modelo, app, servidor y documento técnico)
+/*
+!/.gitignore
+!/README.md
+!/coffee_rust_detector/
+!/royascan/
+!/royascan_servidor/
+!/documento_final/
+.claude/
+desktop.ini

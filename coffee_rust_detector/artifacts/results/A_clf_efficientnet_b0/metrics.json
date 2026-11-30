@@ -1,0 +1,96 @@
+{
+ "name": "A_clf_efficientnet_b0",
+ "kind": "cls",
+ "regla_presencia": "clasificador",
+ "umbral": 0.63,
+ "banda_no_concluyente": [
+  0.52,
+  0.98
+ ],
+ "test_global": {
+  "n": 916,
+  "positivos": 228,
+  "precision": 0.9814814814814815,
+  "recall": 0.9298245614035088,
+  "f1": 0.954954954954955,
+  "especificidad": 0.9941860465116279,
+  "exactitud": 0.9781659388646288,
+  "auc": 0.9938322368421053,
+  "tp": 212.0,
+  "fp": 4.0,
+  "fn": 16.0,
+  "tn": 684.0
+ },
+ "test_por_fuente": {
+  "CLD": {
+   "n": 441,
+   "positivos": 88,
+   "precision": 0.9887640449438202,
+   "recall": 1.0,
+   "f1": 0.9943502824858758,
+   "especificidad": 0.9971671388101983,
+   "exactitud": 0.9977324263038548,
+   "auc": 0.9999356167911408,
+   "tp": 88.0,
+   "fp": 1.0,
+   "fn": 0.0,
+   "tn": 352.0
+  },
+  "BRACOL": {
+   "n": 129,
+   "positivos": 71,
+   "precision": 0.9558823529411765,
+   "recall": 0.9154929577464789,
+   "f1": 0.935251798561151,
+   "especificidad": 0.9482758620689655,
+   "exactitud": 0.9302325581395349,
+   "auc": 0.9876153472559496,
+   "tp": 65.0,
+   "fp": 3.0,
+   "fn": 6.0,
+   "tn": 55.0
+  },
+  "CoffeeLeaf": {
+   "n": 346,
+   "positivos": 69,
+   "precision": 1.0,
+   "recall": 0.855072463768116,
+   "f1": 0.921875,
+   "especificidad": 1.0,
+   "exactitud": 0.9710982658959537,
+   "auc": 0.9797520012556898,
+   "tp": 59.0,
+   "fp": 0.0,
+   "fn": 10.0,
+   "tn": 277.0
+  }
+ },
+ "external_global": {
+  "n": 1498,
+  "positivos": 499,
+  "precision": 0.8376068376068376,
+  "recall": 0.9819639278557114,
+  "f1": 0.9040590405904059,
+  "especificidad": 0.9049049049049049,
+  "exactitud": 0.9305740987983978,
+  "auc": 0.9907201790969327,
+  "tp": 490.0,
+  "fp": 95.0,
+  "fn": 9.0,
+  "tn": 904.0
+ },
+ "saposoa_por_clase": {
+  "roya": {
+   "n": 499,
+   "marcadas_como_roya": 0.9819639278557114
+  },
+  "sana": {
+   "n": 499,
+   "marcadas_como_roya": 0.0
+  },
+  "ojo_de_gallo": {
+   "n": 500,
+   "marcadas_como_roya": 0.19
+  }
+ }
+}

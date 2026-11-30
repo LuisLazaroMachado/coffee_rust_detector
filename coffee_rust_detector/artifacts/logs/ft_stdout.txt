@@ -1,0 +1,12 @@
+18:35:08 C1 original (val): {'umbral_pixel_roya': 0.25, 'f1_macro_niveles_0_3': 0.8588829220486172, 'f1_por_umbral': {'0.2': 0.8183650932954943, '0.25': 0.8588829220486172, '0.3': 0.8588829220486172, '0.35': 0.8588829220486172, '0.4': 0.8321200689699746, '0.45': 0.8204341158908689, '0.5': 0.7960049790971864}, 'f1_presencia_val': 0.9314516129032258}
+18:35:08 hojas graves (CLD, ≥5 %) en entrenamiento: 100
+18:37:24 ajuste época 1/8 (val): F1 macro niveles 0.808 · umbral 0.45 · F1 presencia 0.923
+18:39:01 ajuste época 2/8 (val): F1 macro niveles 0.814 · umbral 0.3 · F1 presencia 0.914
+18:40:53 ajuste época 3/8 (val): F1 macro niveles 0.808 · umbral 0.3 · F1 presencia 0.921
+18:43:04 ajuste época 4/8 (val): F1 macro niveles 0.804 · umbral 0.45 · F1 presencia 0.896
+18:44:44 ajuste época 5/8 (val): F1 macro niveles 0.810 · umbral 0.3 · F1 presencia 0.925
+18:46:24 ajuste época 6/8 (val): F1 macro niveles 0.818 · umbral 0.45 · F1 presencia 0.918
+18:48:00 ajuste época 7/8 (val): F1 macro niveles 0.818 · umbral 0.45 · F1 presencia 0.928
+18:49:31 ajuste época 8/8 (val): F1 macro niveles 0.796 · umbral 0.45 · F1 presencia 0.926
+18:49:31 ELEGIDO C1 original: el ajuste no mejoró lo suficiente en validación (solo se calibra el umbral de píxel)
+18:49:31 FIN en 15.4 min

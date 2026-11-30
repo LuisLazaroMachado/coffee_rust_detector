@@ -1,0 +1,41 @@
+2026-11-29 08:46:58 == inicio · GPU: NVIDIA GeForce RTX 3070 · candidatos: ['C1_unet_mobilenetv4', 'C2_unet_efficientnet_b0', 'A_clf_efficientnet_b0']
+2026-11-29 08:46:58 [C1_unet_mobilenetv4] ya entrenado: se reutiliza D:\Proyectos_Code\Gerencia_Proyectos\coffee_rust_detector\artifacts\checkpoints\C1_unet_mobilenetv4\best.pt
+2026-11-29 08:46:58 == C1_unet_mobilenetv4 terminado en 0.0 min
+2026-11-29 08:49:00 [C2_unet_efficientnet_b0] ep 01/20 loss bce=0.451 dice=0.718 mil=0.061 cls=0.593 | val roya Dice=0.085 hoja Dice=0.984 F1 pres=0.901 MAE%=4.85 | 121s
+2026-11-29 08:50:26 [C2_unet_efficientnet_b0] ep 02/20 loss bce=0.075 dice=0.495 mil=0.023 cls=0.376 | val roya Dice=0.154 hoja Dice=0.993 F1 pres=0.911 MAE%=1.36 | 85s
+2026-11-29 08:51:49 [C2_unet_efficientnet_b0] ep 03/20 loss bce=0.031 dice=0.461 mil=0.030 cls=0.298 | val roya Dice=0.147 hoja Dice=0.993 F1 pres=0.901 MAE%=1.24 | 84s
+2026-11-29 08:53:13 [C2_unet_efficientnet_b0] ep 04/20 loss bce=0.023 dice=0.439 mil=0.025 cls=0.275 | val roya Dice=0.165 hoja Dice=0.993 F1 pres=0.895 MAE%=1.82 | 84s
+2026-11-29 08:54:37 [C2_unet_efficientnet_b0] ep 05/20 loss bce=0.017 dice=0.431 mil=0.020 cls=0.210 | val roya Dice=0.165 hoja Dice=0.994 F1 pres=0.935 MAE%=1.26 | 84s
+2026-11-29 08:56:00 [C2_unet_efficientnet_b0] ep 06/20 loss bce=0.015 dice=0.427 mil=0.010 cls=0.201 | val roya Dice=0.200 hoja Dice=0.994 F1 pres=0.926 MAE%=0.50 | 83s
+2026-11-29 08:57:23 [C2_unet_efficientnet_b0] ep 07/20 loss bce=0.013 dice=0.420 mil=0.021 cls=0.196 | val roya Dice=0.185 hoja Dice=0.993 F1 pres=0.936 MAE%=0.43 | 83s
+2026-11-29 08:58:47 [C2_unet_efficientnet_b0] ep 08/20 loss bce=0.013 dice=0.423 mil=0.009 cls=0.149 | val roya Dice=0.281 hoja Dice=0.994 F1 pres=0.927 MAE%=0.27 | 83s
+2026-11-29 09:00:10 [C2_unet_efficientnet_b0] ep 09/20 loss bce=0.014 dice=0.415 mil=0.020 cls=0.186 | val roya Dice=0.166 hoja Dice=0.992 F1 pres=0.938 MAE%=1.41 | 84s
+2026-11-29 09:01:34 [C2_unet_efficientnet_b0] ep 10/20 loss bce=0.012 dice=0.408 mil=0.012 cls=0.156 | val roya Dice=0.191 hoja Dice=0.993 F1 pres=0.933 MAE%=0.42 | 83s
+2026-11-29 09:02:57 [C2_unet_efficientnet_b0] ep 11/20 loss bce=0.011 dice=0.397 mil=0.011 cls=0.140 | val roya Dice=0.539 hoja Dice=0.991 F1 pres=0.948 MAE%=0.42 | 83s
+2026-11-29 09:04:21 [C2_unet_efficientnet_b0] ep 12/20 loss bce=0.017 dice=0.237 mil=0.107 cls=0.156 | val roya Dice=0.485 hoja Dice=0.989 F1 pres=0.929 MAE%=0.50 | 84s
+2026-11-29 09:05:44 [C2_unet_efficientnet_b0] ep 13/20 loss bce=0.013 dice=0.156 mil=0.047 cls=0.193 | val roya Dice=0.674 hoja Dice=0.993 F1 pres=0.927 MAE%=0.30 | 83s
+2026-11-29 09:07:07 [C2_unet_efficientnet_b0] ep 14/20 loss bce=0.011 dice=0.144 mil=0.076 cls=0.154 | val roya Dice=0.733 hoja Dice=0.994 F1 pres=0.928 MAE%=0.29 | 83s
+2026-11-29 09:08:31 [C2_unet_efficientnet_b0] ep 15/20 loss bce=0.011 dice=0.122 mil=0.037 cls=0.133 | val roya Dice=0.695 hoja Dice=0.994 F1 pres=0.930 MAE%=0.29 | 84s
+2026-11-29 09:09:55 [C2_unet_efficientnet_b0] ep 16/20 loss bce=0.011 dice=0.129 mil=0.061 cls=0.155 | val roya Dice=0.633 hoja Dice=0.994 F1 pres=0.933 MAE%=0.30 | 84s
+2026-11-29 09:11:19 [C2_unet_efficientnet_b0] ep 17/20 loss bce=0.009 dice=0.100 mil=0.042 cls=0.116 | val roya Dice=0.675 hoja Dice=0.994 F1 pres=0.944 MAE%=0.25 | 84s
+2026-11-29 09:12:42 [C2_unet_efficientnet_b0] ep 18/20 loss bce=0.009 dice=0.116 mil=0.039 cls=0.131 | val roya Dice=0.704 hoja Dice=0.994 F1 pres=0.941 MAE%=0.26 | 84s
+2026-11-29 09:14:06 [C2_unet_efficientnet_b0] ep 19/20 loss bce=0.009 dice=0.104 mil=0.064 cls=0.143 | val roya Dice=0.717 hoja Dice=0.994 F1 pres=0.941 MAE%=0.26 | 84s
+2026-11-29 09:15:29 [C2_unet_efficientnet_b0] ep 20/20 loss bce=0.009 dice=0.090 mil=0.034 cls=0.117 | val roya Dice=0.746 hoja Dice=0.994 F1 pres=0.943 MAE%=0.23 | 83s
+2026-11-29 09:15:32 == C2_unet_efficientnet_b0 terminado en 28.6 min
+2026-11-29 09:17:16 [A_clf_efficientnet_b0] ep 01/15 loss=0.984 val F1 pres=0.879 | 103s
+2026-11-29 09:18:22 [A_clf_efficientnet_b0] ep 02/15 loss=0.451 val F1 pres=0.883 | 65s
+2026-11-29 09:19:27 [A_clf_efficientnet_b0] ep 03/15 loss=0.276 val F1 pres=0.907 | 65s
+2026-11-29 09:20:32 [A_clf_efficientnet_b0] ep 04/15 loss=0.194 val F1 pres=0.911 | 65s
+2026-11-29 09:21:37 [A_clf_efficientnet_b0] ep 05/15 loss=0.193 val F1 pres=0.929 | 65s
+2026-11-29 09:22:42 [A_clf_efficientnet_b0] ep 06/15 loss=0.174 val F1 pres=0.928 | 65s
+2026-11-29 09:23:47 [A_clf_efficientnet_b0] ep 07/15 loss=0.164 val F1 pres=0.912 | 65s
+2026-11-29 09:24:51 [A_clf_efficientnet_b0] ep 08/15 loss=0.144 val F1 pres=0.930 | 65s
+2026-11-29 09:25:57 [A_clf_efficientnet_b0] ep 09/15 loss=0.121 val F1 pres=0.929 | 65s
+2026-11-29 09:27:02 [A_clf_efficientnet_b0] ep 10/15 loss=0.121 val F1 pres=0.942 | 65s
+2026-11-29 09:28:07 [A_clf_efficientnet_b0] ep 11/15 loss=0.089 val F1 pres=0.940 | 66s
+2026-11-29 09:29:13 [A_clf_efficientnet_b0] ep 12/15 loss=0.093 val F1 pres=0.943 | 65s
+2026-11-29 09:30:17 [A_clf_efficientnet_b0] ep 13/15 loss=0.084 val F1 pres=0.941 | 65s
+2026-11-29 09:31:22 [A_clf_efficientnet_b0] ep 14/15 loss=0.104 val F1 pres=0.944 | 65s
+2026-11-29 09:32:28 [A_clf_efficientnet_b0] ep 15/15 loss=0.098 val F1 pres=0.944 | 65s
+2026-11-29 09:32:28 == A_clf_efficientnet_b0 terminado en 16.9 min
+2026-11-29 09:32:28 == FIN de todos los entrenamientos

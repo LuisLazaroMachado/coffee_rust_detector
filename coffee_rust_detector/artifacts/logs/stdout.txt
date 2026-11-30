@@ -1,0 +1,27 @@
+2026-11-29 08:12:13 == inicio · GPU: NVIDIA GeForce RTX 3070 · candidatos: ['C1_unet_mobilenetv4', 'C2_unet_efficientnet_b0', 'A_clf_efficientnet_b0']
+2026-11-29 08:15:03 [C1_unet_mobilenetv4] ep 01/25 loss bce=0.608 dice=0.747 mil=0.050 cls=0.552 | val roya Dice=0.082 hoja Dice=0.981 F1 pres=0.812 MAE%=6.18 | 170s
+2026-11-29 08:17:03 [C1_unet_mobilenetv4] ep 02/25 loss bce=0.110 dice=0.523 mil=0.036 cls=0.351 | val roya Dice=0.106 hoja Dice=0.987 F1 pres=0.844 MAE%=4.04 | 119s
+2026-11-29 08:18:15 [C1_unet_mobilenetv4] ep 03/25 loss bce=0.042 dice=0.472 mil=0.025 cls=0.334 | val roya Dice=0.139 hoja Dice=0.991 F1 pres=0.878 MAE%=1.98 | 72s
+2026-11-29 08:19:34 [C1_unet_mobilenetv4] ep 04/25 loss bce=0.030 dice=0.462 mil=0.056 cls=0.297 | val roya Dice=0.150 hoja Dice=0.986 F1 pres=0.861 MAE%=1.15 | 79s
+2026-11-29 08:20:50 [C1_unet_mobilenetv4] ep 05/25 loss bce=0.025 dice=0.454 mil=0.024 cls=0.289 | val roya Dice=0.161 hoja Dice=0.990 F1 pres=0.876 MAE%=0.92 | 76s
+2026-11-29 08:22:42 [C1_unet_mobilenetv4] ep 06/25 loss bce=0.020 dice=0.438 mil=0.027 cls=0.287 | val roya Dice=0.141 hoja Dice=0.989 F1 pres=0.865 MAE%=1.96 | 111s
+2026-11-29 08:23:53 [C1_unet_mobilenetv4] ep 07/25 loss bce=0.020 dice=0.450 mil=0.038 cls=0.277 | val roya Dice=0.155 hoja Dice=0.992 F1 pres=0.888 MAE%=1.28 | 71s
+2026-11-29 08:24:59 [C1_unet_mobilenetv4] ep 08/25 loss bce=0.016 dice=0.435 mil=0.021 cls=0.272 | val roya Dice=0.160 hoja Dice=0.993 F1 pres=0.878 MAE%=0.85 | 66s
+2026-11-29 08:26:06 [C1_unet_mobilenetv4] ep 09/25 loss bce=0.015 dice=0.437 mil=0.022 cls=0.280 | val roya Dice=0.155 hoja Dice=0.991 F1 pres=0.888 MAE%=1.00 | 67s
+2026-11-29 08:27:15 [C1_unet_mobilenetv4] ep 10/25 loss bce=0.013 dice=0.428 mil=0.016 cls=0.222 | val roya Dice=0.156 hoja Dice=0.991 F1 pres=0.898 MAE%=1.62 | 69s
+2026-11-29 08:28:31 [C1_unet_mobilenetv4] ep 11/25 loss bce=0.016 dice=0.413 mil=0.029 cls=0.260 | val roya Dice=0.169 hoja Dice=0.993 F1 pres=0.905 MAE%=0.50 | 76s
+2026-11-29 08:29:40 [C1_unet_mobilenetv4] ep 12/25 loss bce=0.011 dice=0.419 mil=0.014 cls=0.220 | val roya Dice=0.169 hoja Dice=0.992 F1 pres=0.932 MAE%=0.57 | 69s
+2026-11-29 08:30:50 [C1_unet_mobilenetv4] ep 13/25 loss bce=0.011 dice=0.419 mil=0.011 cls=0.196 | val roya Dice=0.177 hoja Dice=0.993 F1 pres=0.916 MAE%=0.56 | 70s
+2026-11-29 08:31:59 [C1_unet_mobilenetv4] ep 14/25 loss bce=0.010 dice=0.416 mil=0.007 cls=0.183 | val roya Dice=0.180 hoja Dice=0.993 F1 pres=0.936 MAE%=0.50 | 68s
+2026-11-29 08:33:14 [C1_unet_mobilenetv4] ep 15/25 loss bce=0.012 dice=0.412 mil=0.025 cls=0.178 | val roya Dice=0.269 hoja Dice=0.992 F1 pres=0.930 MAE%=0.40 | 75s
+2026-11-29 08:34:29 [C1_unet_mobilenetv4] ep 16/25 loss bce=0.014 dice=0.392 mil=0.050 cls=0.176 | val roya Dice=0.440 hoja Dice=0.992 F1 pres=0.938 MAE%=0.35 | 75s
+2026-11-29 08:35:45 [C1_unet_mobilenetv4] ep 17/25 loss bce=0.015 dice=0.252 mil=0.084 cls=0.184 | val roya Dice=0.665 hoja Dice=0.992 F1 pres=0.927 MAE%=0.46 | 76s
+2026-11-29 08:37:00 [C1_unet_mobilenetv4] ep 18/25 loss bce=0.013 dice=0.193 mil=0.100 cls=0.235 | val roya Dice=0.586 hoja Dice=0.991 F1 pres=0.922 MAE%=0.39 | 75s
+2026-11-29 08:38:14 [C1_unet_mobilenetv4] ep 19/25 loss bce=0.011 dice=0.143 mil=0.131 cls=0.195 | val roya Dice=0.611 hoja Dice=0.993 F1 pres=0.920 MAE%=0.43 | 74s
+2026-11-29 08:39:20 [C1_unet_mobilenetv4] ep 20/25 loss bce=0.012 dice=0.147 mil=0.145 cls=0.207 | val roya Dice=0.640 hoja Dice=0.993 F1 pres=0.923 MAE%=0.40 | 66s
+2026-11-29 08:40:26 [C1_unet_mobilenetv4] ep 21/25 loss bce=0.010 dice=0.126 mil=0.103 cls=0.178 | val roya Dice=0.667 hoja Dice=0.993 F1 pres=0.917 MAE%=0.42 | 66s
+2026-11-29 08:41:31 [C1_unet_mobilenetv4] ep 22/25 loss bce=0.011 dice=0.130 mil=0.127 cls=0.188 | val roya Dice=0.715 hoja Dice=0.993 F1 pres=0.930 MAE%=0.36 | 65s
+2026-11-29 08:42:38 [C1_unet_mobilenetv4] ep 23/25 loss bce=0.010 dice=0.112 mil=0.125 cls=0.185 | val roya Dice=0.684 hoja Dice=0.993 F1 pres=0.931 MAE%=0.38 | 67s
+2026-11-29 08:43:43 [C1_unet_mobilenetv4] ep 24/25 loss bce=0.010 dice=0.109 mil=0.102 cls=0.160 | val roya Dice=0.714 hoja Dice=0.993 F1 pres=0.927 MAE%=0.39 | 65s
+2026-11-29 08:44:48 [C1_unet_mobilenetv4] ep 25/25 loss bce=0.010 dice=0.112 mil=0.077 cls=0.184 | val roya Dice=0.712 hoja Dice=0.993 F1 pres=0.923 MAE%=0.39 | 65s
+2026-11-29 08:44:53 == C1_unet_mobilenetv4 terminado en 32.7 min

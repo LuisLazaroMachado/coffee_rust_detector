@@ -1,0 +1,19 @@
+18:26:47 Imágenes · entrenamiento 4005 (Saposoa 577) · validación 969 · prueba 1696 (Saposoa 780)
+18:29:35 características tr: (4005, 1920)
+18:31:42 características tr_flip: (4005, 1920)
+18:32:21 características va: (969, 1920)
+18:33:23 características te: (1696, 1920)
+18:33:39 positivos de minador: entrenamiento 615 · validación 174 · prueba 225
+18:33:39 positivos de phoma: entrenamiento 771 · validación 165 · prueba 149
+18:33:39 positivos de ojo_de_gallo: entrenamiento 200 · validación 48 · prueba 252
+18:33:41 [cabeza] época 25/150 pérdida val 0.2685
+18:33:43 [cabeza] época 50/150 pérdida val 0.2176
+18:33:44 [cabeza] época 75/150 pérdida val 0.2097
+18:33:45 [cabeza] época 100/150 pérdida val 0.1686
+18:33:46 [cabeza] época 125/150 pérdida val 0.1719
+18:33:47 [cabeza] época 150/150 pérdida val 0.1785
+18:33:48 PRUEBA minador: {'n': 1696, 'positivos': 225, 'auc': 0.9711579424427828, 'f1': 0.8467153284671532, 'precision': 0.9354838709677419, 'recall': 0.7733333333333333}
+18:33:48 PRUEBA phoma: {'n': 1350, 'positivos': 149, 'auc': 0.9698740982067517, 'f1': 0.6824146981627297, 'precision': 0.5603448275862069, 'recall': 0.87248322147651}
+18:33:48 PRUEBA ojo_de_gallo: {'n': 1696, 'positivos': 252, 'auc': 0.9985215231060107, 'f1': 0.9458917835671342, 'precision': 0.9554655870445344, 'recall': 0.9365079365079365}
+18:33:48 Saposoa (mitad de prueba) marcadas como ojo de gallo: {'roya': 0.03409090909090909, 'sana': 0.0, 'ojo_de_gallo': 0.9365079365079365}
+18:33:48 FIN en 7.0 min
